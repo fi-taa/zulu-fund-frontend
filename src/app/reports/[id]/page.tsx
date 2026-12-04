@@ -12,7 +12,7 @@ export default function ReportDetailPage() {
   const { reports, loans, disbursedEtb, loaded, formatMoney } = useStore();
   const [csv, setCsv] = useState<string | null>(null);
   const [csvError, setCsvError] = useState(false);
-  if (!loaded) return <p className="text-slate-500">Loading…</p>;
+  if (!loaded) return <p className="text-zf-muted">Loading…</p>;
   const report = reports.find((r) => r.id === params.id);
   if (!report) return <div className="space-y-4"><EmptyState title="Report not found" body={`No report with ID ${params.id}.`} /><Link href="/reports" className="font-semibold hover:underline">← Back to reports</Link></div>;
   const approvalRate = report.totalApplications ? Math.round((report.approved / report.totalApplications) * 100) : 0;
@@ -35,12 +35,12 @@ export default function ReportDetailPage() {
       </header>
       <dl className="zf-card grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {[["Applications", String(report.totalApplications)], ["Approved", String(report.approved)], ["Approval rate", `${approvalRate}%`], ["Booked principal", formatMoney(report.totalDisbursed)], ["Missed payments", String(report.missedPayments)], ["Loans at risk", String(report.atRiskLoans)]].map(([k, v]) => (
-          <div key={k}><dt className="text-xs font-semibold uppercase tracking-wider text-slate-500">{k}</dt><dd className="zf-num mt-1 text-2xl font-bold">{v}</dd></div>
+          <div key={k}><dt className="text-xs font-semibold uppercase tracking-wider text-zf-muted">{k}</dt><dd className="zf-num mt-1 text-2xl font-bold">{v}</dd></div>
         ))}
       </dl>
       <section className="zf-card">
         <h2 className="font-semibold">What this report says</h2>
-        <p className="mt-2 text-sm text-slate-600">
+        <p className="mt-2 text-sm text-zf-muted">
           {report.atRiskLoans > 0
             ? `${report.atRiskLoans} loan(s) are on the watchlist and ${report.missedPayments} payment(s) were missed in this period. The early-warning page shows who, why, and what happens next.`
             : "No loans were at risk in this period."}{" "}
@@ -49,8 +49,8 @@ export default function ReportDetailPage() {
           Live portfolio today: {loans.length} loans, {loans.filter((l) => l.watchlist !== "Green").length} at risk.
         </p>
         <button onClick={() => void exportCsv()} className="zf-btn-primary mt-3">Export CSV</button>
-        {csvError && <p className="mt-2 text-sm text-red-700">Export needs the Zulu Fund server running.</p>}
-        {csv && <pre className="mt-3 overflow-x-auto rounded bg-slate-100 p-3 text-xs">{csv}</pre>}
+        {csvError && <p className="mt-2 text-sm text-zf-danger-ink">Export needs the Zulu Fund server running.</p>}
+        {csv && <pre className="mt-3 overflow-x-auto rounded bg-zf-raised p-3 text-xs">{csv}</pre>}
       </section>
     </div>
   );

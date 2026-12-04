@@ -38,7 +38,7 @@ export default function NewProductPage() {
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <label className="zf-label">Name
             <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} aria-invalid={errors.name ? true : undefined} className="zf-input" />
-            {errors.name && <span className="mt-1 block text-sm font-normal text-red-700" role="alert">{errors.name}</span>}</label>
+            {errors.name && <span className="mt-1 block text-sm font-normal text-zf-danger-ink" role="alert">{errors.name}</span>}</label>
           <label className="zf-label">Sector
             <input value={form.sector} onChange={(e) => setForm({ ...form, sector: e.target.value })} className="zf-input" /></label>
           <label className="zf-label sm:col-span-2">Description
@@ -50,10 +50,10 @@ export default function NewProductPage() {
           ] as const).map(([label, key]) => (
             <label key={key} className="zf-label">{label}
               <input type="number" value={form[key] as number} onChange={(e) => setForm({ ...form, [key]: Number(e.target.value) || 0 })} aria-invalid={errors[key] ? true : undefined} className="zf-input" />
-              {errors[key] && <span className="mt-1 block text-sm font-normal text-red-700" role="alert">{errors[key]}</span>}</label>
+              {errors[key] && <span className="mt-1 block text-sm font-normal text-zf-danger-ink" role="alert">{errors[key]}</span>}</label>
           ))}
         </div>
-        {error && <p className="mt-2 text-sm text-red-700" role="alert">{error}</p>}
+        {error && <p className="mt-2 text-sm text-zf-danger-ink" role="alert">{error}</p>}
         <button onClick={() => void submit()} className="mt-4 zf-btn-primary">Create product</button>
       </section>
     </div>

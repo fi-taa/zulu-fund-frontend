@@ -88,7 +88,7 @@ function LoginForm() {
 export default function LoginPage() {
   return (
     <div className="mx-auto flex min-h-[70vh] max-w-md flex-col justify-center px-4 py-12">
-      <h1 className="font-display text-3xl font-semibold tracking-tight text-zf-ink">Sign in</h1>
+      <h1 className="text-[22px] font-semibold tracking-tight text-zf-ink">Sign in</h1>
       <p className="mt-2 text-sm leading-relaxed text-zf-muted">
         MVP password login for officers and appraisers. DBE OIDC SSO is next — same session shape once the IdP is wired.
       </p>

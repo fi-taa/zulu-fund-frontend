@@ -189,8 +189,8 @@ export default function ApplicationDetailPage() {
           ))}
         </dl>
         <div className="flex flex-wrap gap-2 text-xs font-semibold">
-          <span className={`rounded-full px-2.5 py-1 ${app.status === "Ready to decide" || app.decision ? "bg-teal-100 text-zf-action-soft-ink" : "bg-zf-raised text-zf-muted"}`}>#2 Decision path</span>
-          <span className={`rounded-full px-2.5 py-1 ${appraisalDone && !staleComps ? "bg-teal-100 text-zf-action-soft-ink" : "bg-zf-warn-soft text-zf-warn-ink"}`}>#3 Appraisal {appraisalDone ? (staleComps ? "stale evidence" : "fresh") : "pending"}</span>
+          <span className={`rounded-full px-2.5 py-1 ${app.status === "Ready to decide" || app.decision ? "bg-zf-action-soft text-zf-action-soft-ink" : "bg-zf-raised text-zf-muted"}`}>#2 Decision path</span>
+          <span className={`rounded-full px-2.5 py-1 ${appraisalDone && !staleComps ? "bg-zf-action-soft text-zf-action-soft-ink" : "bg-zf-warn-soft text-zf-warn-ink"}`}>#3 Appraisal {appraisalDone ? (staleComps ? "stale evidence" : "fresh") : "pending"}</span>
           {priorLoans.some((l) => l.watchlist !== "Green") && (
             <span className="rounded-full bg-zf-danger-soft px-2.5 py-1 text-zf-danger-ink">#1 Prior loan at risk</span>
           )}

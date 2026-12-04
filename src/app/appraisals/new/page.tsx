@@ -49,21 +49,21 @@ export default function NewAppraisalPage() {
               <option value="">Choose…</option>
               {eligible.map((a) => <option key={a.id} value={a.id}>{a.id} — {a.applicantName} ({a.projectName ?? a.propertyType})</option>)}
             </select>
-            {eligible.length === 0 && <span className="mt-1 block text-xs font-normal text-slate-500">Every undecided application already has an appraisal.</span>}</label>
+            {eligible.length === 0 && <span className="mt-1 block text-xs font-normal text-zf-muted">Every undecided application already has an appraisal.</span>}</label>
           {([
             ["Asset type", "propertyType", "text"], ["Location", "location", "text"], ["Condition", "condition", "text"],
             ["Basis", "basis", "text"], ["Size (m²)", "sizeSqm", "number"], ["Estimated value (ETB)", "estimatedValue", "number"], ["Valuation date", "valuationDate", "date"],
           ] as const).map(([label, key, type]) => (
             <label key={key} className="zf-label">{label}
               <input type={type} value={form[key] as string | number} onChange={(e) => setForm({ ...form, [key]: type === "number" ? Number(e.target.value) || 0 : e.target.value })} aria-invalid={errors[key] ? true : undefined} className="zf-input" />
-              {errors[key] && <span className="mt-1 block text-sm font-normal text-red-700" role="alert">{errors[key]}</span>}</label>
+              {errors[key] && <span className="mt-1 block text-sm font-normal text-zf-danger-ink" role="alert">{errors[key]}</span>}</label>
           ))}
           <label className="zf-label">Confidence
             <select value={form.confidence} onChange={(e) => setForm({ ...form, confidence: e.target.value as Appraisal["confidence"] })} className="zf-select"><option>High</option><option>Medium</option><option>Low</option></select></label>
           <label className="zf-label">Status
             <select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value as Appraisal["status"] })} className="zf-select"><option>Not started</option><option>In progress</option><option>Done</option></select></label>
         </div>
-        {error && <p className="mt-2 text-sm text-red-700" role="alert">{error}</p>}
+        {error && <p className="mt-2 text-sm text-zf-danger-ink" role="alert">{error}</p>}
         <button onClick={() => void create()} className="mt-4 zf-btn-primary">Create appraisal</button>
       </section>
     </div>

@@ -7,7 +7,7 @@ import { isStaleComparable } from "@/lib/rules";
 
 export default function ComparablesPage() {
   const { appraisals, loaded, formatMoney } = useStore();
-  if (!loaded) return <p className="text-slate-500">Loading…</p>;
+  if (!loaded) return <p className="text-zf-muted">Loading…</p>;
   const rows = appraisals
     .flatMap((a) => a.comparables.map((c) => ({ appraisal: a, comparable: c })))
     .sort((a, b) => {
@@ -37,7 +37,7 @@ export default function ComparablesPage() {
             {rows.map(({ appraisal, comparable }) => {
               const staleRow = isStaleComparable(comparable.saleDate);
               return (
-              <tr key={comparable.id} className={staleRow ? "bg-amber-50/60" : undefined}>
+              <tr key={comparable.id} className={staleRow ? "bg-zf-warn-soft/60" : undefined}>
                 <td className="font-medium">{comparable.address}</td>
                 <td>{comparable.saleDate}</td>
                 <td className="zf-num text-right">{formatMoney(comparable.price)}</td>
@@ -45,7 +45,7 @@ export default function ComparablesPage() {
                 <td><Link href={`/appraisals/${appraisal.id}`} className="hover:underline">{appraisal.id}</Link></td>
                 <td>
                   {staleRow ? (
-                    <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800">Stale — over 6 months old</span>
+                    <span className="rounded-full bg-zf-warn-soft px-2.5 py-0.5 text-xs font-semibold text-zf-warn-ink">Stale — over 6 months old</span>
                   ) : (
                     <span className="rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-semibold text-green-800">Current</span>
                   )}

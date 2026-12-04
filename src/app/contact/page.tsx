@@ -8,7 +8,6 @@ export default function ContactPage() {
   return (
     <div className="space-y-8">
       <header>
-        <p className="zf-eyebrow">Get in touch</p>
         <h1 className="zf-h1">Contact Zulu Tech PLC</h1>
         <p className="zf-lede">
           For the DBE pilot, an MVP walkthrough, or questions about Zulu Fund.
@@ -19,10 +18,10 @@ export default function ContactPage() {
       <section className="grid items-start gap-4 md:grid-cols-2">
         <div className="zf-card">
           <h2 className="text-xl font-semibold tracking-tight">Zulu Tech PLC</h2>
-          <p className="mt-3 text-sm leading-relaxed text-slate-600">Addis Ababa, Ethiopia</p>
-          <p className="mt-2 text-sm leading-relaxed text-slate-600">Building Zulu Fund for the Development Bank of Ethiopia pilot.</p>
-          <p className="mt-2 text-sm leading-relaxed text-slate-600">Zulu Tech PLC is applying to Kama Ethiopia Cohort 1, Track 1A (Respond to a Challenge) for the DBE pilot — applications close 7 January 2027.</p>
-          <p className="mt-4 text-sm leading-relaxed text-slate-600">
+          <p className="mt-3 text-sm leading-relaxed text-zf-muted">Addis Ababa, Ethiopia</p>
+          <p className="mt-2 text-sm leading-relaxed text-zf-muted">Building Zulu Fund for the Development Bank of Ethiopia pilot.</p>
+          <p className="mt-2 text-sm leading-relaxed text-zf-muted">Zulu Tech PLC is applying to Kama Ethiopia Cohort 1, Track 1A (Respond to a Challenge) for the DBE pilot — applications close 7 January 2027.</p>
+          <p className="mt-4 text-sm leading-relaxed text-zf-muted">
             Best next step: a 30-minute MVP walkthrough of the dashboard,
             the sizer, and the early-warning loan book.
           </p>

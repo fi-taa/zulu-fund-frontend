@@ -2,46 +2,83 @@
 
 import Link from "next/link";
 import { useStore } from "@/lib/store";
-import StatCard from "@/components/StatCard";
 import StatusBadge from "@/components/StatusBadge";
+import MetricStrip from "@/components/MetricStrip";
 
 export default function AdminDashboard() {
   const { applications, loans, appraisals, users, alerts, formatMoney, loaded } = useStore();
-  if (!loaded) return <p className="text-slate-500">Loading…</p>;
+  if (!loaded) return <p className="text-zf-muted" role="status">Loading…</p>;
+
   const portfolio = loans.reduce((s, l) => s + l.principal, 0);
+  const waiting = applications.filter((a) => a.status !== "Decided").length;
+  const pendingAp = appraisals.filter((a) => a.status !== "Done").length;
+  const openAlerts = alerts.filter((a) => !a.acknowledged);
+
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <header className="zf-page-head">
         <div>
-          <h1 className="zf-h1">Admin dashboard</h1>
-          <p className="zf-lede">The whole fund at a glance — portfolio, people, and what needs attention. MVP role view.</p>
+          <h1 className="zf-h1">Admin</h1>
+          <p className="zf-lede">Fund snapshot — portfolio, people, and what needs attention.</p>
         </div>
       </header>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard title="Portfolio" value={formatMoney(portfolio)} note={`${loans.length} loans`} href="/loan-book" />
-        <StatCard title="Applications" value={applications.length} note={`${applications.filter((a) => a.status !== "Decided").length} waiting`} href="/applications" />
-        <StatCard title="Appraisals" value={appraisals.length} note={`${appraisals.filter((a) => a.status !== "Done").length} pending`} href="/appraisals" />
-        <StatCard title="Users" value={users.length} note="MVP users & roles" href="/users" />
+
+      <MetricStrip
+        items={[
+          { label: "Portfolio", value: formatMoney(portfolio), href: "/loan-book" },
+          { label: "Waiting", value: waiting, href: "/applications" },
+          { label: "Appraise", value: pendingAp, href: "/appraisals" },
+          { label: "Users", value: users.length, href: "/users" },
+        ]}
+      />
+
+      <div className="grid gap-3 lg:grid-cols-2">
+        <section className="overflow-hidden rounded-zf-lg border border-zf-border bg-zf-surface shadow-zf">
+          <div className="flex items-center justify-between border-b border-zf-border px-3 py-2">
+            <h2 className="text-[11px] font-semibold uppercase tracking-[0.04em] text-zf-muted">Open alerts</h2>
+            <Link href="/alerts" className="text-[11px] font-medium text-zf-action hover:underline">
+              All alerts
+            </Link>
+          </div>
+          {openAlerts.length === 0 ? (
+            <p className="px-3 py-6 text-center text-[12px] text-zf-muted">No open alerts.</p>
+          ) : (
+            <ul>
+              {openAlerts.map((a) => (
+                <li key={a.id} className="flex items-center justify-between gap-3 border-b border-zf-border px-3 py-2.5 last:border-0">
+                  <span className="min-w-0 truncate text-[13px] text-zf-ink">
+                    {a.borrowerName} — {a.message}
+                  </span>
+                  <StatusBadge
+                    status={a.severity}
+                    tone={a.severity === "High" ? "bad" : a.severity === "Medium" ? "warn" : "neutral"}
+                  />
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <section className="overflow-hidden rounded-zf-lg border border-zf-border bg-zf-surface shadow-zf">
+          <div className="border-b border-zf-border px-3 py-2">
+            <h2 className="text-[11px] font-semibold uppercase tracking-[0.04em] text-zf-muted">Admin tasks</h2>
+          </div>
+          <ul className="divide-y divide-zf-border text-[13px]">
+            {[
+              ["/settings", "Lending settings (LTV, term, income, rates)"],
+              ["/users", "Users and roles"],
+              ["/reports", "Monthly and quarterly reports"],
+              ["/activity", "Activity log"],
+            ].map(([href, label]) => (
+              <li key={href}>
+                <Link href={href} className="block px-3 py-2.5 text-zf-ink hover:bg-zf-action-soft/40 hover:text-zf-action">
+                  {label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
       </div>
-      <section className="zf-card">
-        <h2 className="font-semibold">Open alerts</h2>
-        <ul className="mt-2 space-y-2 text-sm">
-          {alerts.filter((a) => !a.acknowledged).map((a) => (
-            <li key={a.id} className="flex justify-between gap-3"><span>{a.borrowerName} — {a.message}</span><StatusBadge status={a.severity} tone={a.severity === "High" ? "bad" : a.severity === "Medium" ? "warn" : "neutral"} /></li>
-          ))}
-          {alerts.filter((a) => !a.acknowledged).length === 0 && <li className="text-slate-500">No open alerts.</li>}
-        </ul>
-        <Link href="/alerts" className="mt-3 inline-block text-sm font-semibold hover:underline">All alerts →</Link>
-      </section>
-      <section className="zf-card">
-        <h2 className="font-semibold">Admin tasks</h2>
-        <ul className="mt-2 space-y-1 text-sm">
-          <li><Link href="/settings" className="hover:underline">Review lending settings (LTV, term, income, rates)</Link></li>
-          <li><Link href="/users" className="hover:underline">Manage users and roles</Link></li>
-          <li><Link href="/reports" className="hover:underline">Read the monthly and quarterly reports</Link></li>
-          <li><Link href="/activity" className="hover:underline">Check the activity log</Link></li>
-        </ul>
-      </section>
     </div>
   );
 }

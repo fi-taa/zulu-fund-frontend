@@ -65,26 +65,40 @@ export default function EarlyWarningPage() {
   const unowned = ownershipRows.filter((r) => !r.nextAction).length;
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <header className="zf-page-head">
         <div>
-          <h1 className="zf-h1">Early warning / watchlist</h1>
-          <p className="zf-lede">Challenge #1: every Amber/Red loan needs a named next action, owner and date — not just a colour.</p>
+          <h1 className="zf-h1">Early warning</h1>
+          <p className="zf-lede">Every Amber/Red loan needs a named next action, owner, and date.</p>
         </div>
+        <Link href="/alerts" className="text-[12px] font-semibold text-zf-action hover:underline">
+          Open alerts →
+        </Link>
       </header>
 
-      <section className="zf-card border-zf-action/25">
-        <div className="flex flex-wrap items-end justify-between gap-2">
-          <div>
-            <h2 className="text-lg font-semibold">Ownership board</h2>
-            <p className="text-sm text-zf-muted">{atRisk.length} at risk · {unowned} missing a next action</p>
-          </div>
-          <Link href="/alerts" className="text-sm font-semibold hover:underline">Open alerts →</Link>
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-1 rounded-zf-lg border border-zf-border bg-zf-surface px-3 py-2.5 shadow-zf">
+        <span className="flex items-baseline gap-1.5">
+          <span className="text-[10px] font-medium uppercase tracking-[0.04em] text-zf-muted">At risk</span>
+          <span className="zf-num text-[16px] font-semibold text-zf-ink">{atRisk.length}</span>
+        </span>
+        <span className="flex items-baseline gap-1.5">
+          <span className="text-[10px] font-medium uppercase tracking-[0.04em] text-zf-muted">Unowned</span>
+          <span className={`zf-num text-[16px] font-semibold ${unowned ? "text-zf-warn-ink" : "text-zf-ok-ink"}`}>{unowned}</span>
+        </span>
+        <span className="flex items-baseline gap-1.5">
+          <span className="text-[10px] font-medium uppercase tracking-[0.04em] text-zf-muted">Open alerts</span>
+          <span className="zf-num text-[16px] font-semibold text-zf-ink">{openAlerts.length}</span>
+        </span>
+      </div>
+
+      <section className="overflow-hidden rounded-zf-lg border border-zf-border bg-zf-surface shadow-zf">
+        <div className="border-b border-zf-border px-3 py-2">
+          <h2 className="text-[11px] font-semibold uppercase tracking-[0.04em] text-zf-muted">Ownership board</h2>
         </div>
         {ownershipRows.length === 0 ? (
-          <div className="mt-3"><EmptyState title="No loans at risk" body="Every loan is Green." /></div>
+          <div className="p-3"><EmptyState title="No loans at risk" body="Every loan is Green." /></div>
         ) : (
-          <div className="zf-table-wrap mt-3">
+          <div className="zf-table-wrap">
             <table className="zf-table min-w-[720px]">
               <thead>
                 <tr>
@@ -134,7 +148,7 @@ export default function EarlyWarningPage() {
           label: `${s.borrowerName} · ${s.loanId}`,
           value: s.riskScore,
           display: `${s.riskScore}/100 — ${s.level}`,
-          color: s.level === "High" ? "bg-zf-danger" : s.level === "Medium" ? "bg-zf-warn-soft0" : "bg-zf-ok",
+          color: s.level === "High" ? "bg-zf-danger" : s.level === "Medium" ? "bg-zf-warn" : "bg-zf-ok",
         }))}
       />
 

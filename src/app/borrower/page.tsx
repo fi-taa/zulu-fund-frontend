@@ -2,36 +2,70 @@
 
 import Link from "next/link";
 import { useStore } from "@/lib/store";
-import StatCard from "@/components/StatCard";
 import StatusBadge from "@/components/StatusBadge";
+import MetricStrip from "@/components/MetricStrip";
+import { Button } from "@/components/ui/button";
 
 export default function BorrowerDashboard() {
   const { loans, applications, loaded, formatMoney } = useStore();
-  if (!loaded) return <p className="text-slate-500">Loading…</p>;
-  // Demo borrower view: shows the portfolio as the borrower's own loans would appear.
+  if (!loaded) return <p className="text-zf-muted" role="status">Loading…</p>;
+
   const nextDue = loans.flatMap((l) => l.payments.filter((p) => p.status === "Due").map((p) => ({ loan: l, payment: p })));
+  const atRisk = loans.filter((l) => l.watchlist !== "Green").length;
+
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <header className="zf-page-head">
         <div>
-          <h1 className="zf-h1">Borrower dashboard</h1>
-          <p className="zf-lede">Your projects, your loans, your next payments. MVP view — in production a borrower sees only their own loans.</p>
+          <h1 className="zf-h1">My loans</h1>
+          <p className="zf-lede">Projects, facilities, and next payments — MVP borrower view.</p>
         </div>
-        <Link href="/applications/new" className="zf-btn-primary shrink-0">Start a new application</Link>
+        <Button asChild size="sm">
+          <Link href="/applications/new">New application</Link>
+        </Button>
       </header>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard title="My loans" value={loans.length} note="Active facilities" href="/loan-book" />
-        <StatCard title="Payments due now" value={nextDue.length} note={nextDue.length ? formatMoney(nextDue.reduce((s, x) => s + x.payment.amount, 0)) : "Nothing due"} href="/payments" />
-        <StatCard title="My applications" value={applications.length} note={`${applications.filter((a) => a.status !== "Decided").length} in progress`} href="/applications" />
-        <StatCard title="Watchlist" value={loans.filter((l) => l.watchlist !== "Green").length} note="Loans needing attention" href="/early-warning" />
-      </div>
-      <section className="zf-card">
-        <h2 className="font-semibold">My loans</h2>
-        <ul className="mt-3 divide-y">
+
+      <MetricStrip
+        items={[
+          { label: "Loans", value: loans.length, href: "/loan-book" },
+          {
+            label: "Due now",
+            value: nextDue.length,
+            tone: nextDue.length ? "warn" : "ok",
+            href: "/payments",
+          },
+          {
+            label: "Applications",
+            value: applications.filter((a) => a.status !== "Decided").length,
+            href: "/applications",
+          },
+          { label: "Watch", value: atRisk, tone: atRisk ? "warn" : "ok", href: "/early-warning" },
+        ]}
+      />
+
+      <section className="overflow-hidden rounded-zf-lg border border-zf-border bg-zf-surface shadow-zf">
+        <div className="border-b border-zf-border px-3 py-2">
+          <h2 className="text-[11px] font-semibold uppercase tracking-[0.04em] text-zf-muted">Facilities</h2>
+        </div>
+        <ul>
           {loans.map((l) => (
-            <li key={l.id} className={`flex items-center justify-between gap-3 py-2 ${l.watchlist !== "Green" ? "rounded-r-lg border-l-4 pl-3 " + (l.watchlist === "Red" ? "border-l-red-600" : "border-l-amber-500") : ""}`}>
-              <Link href={`/loans/${l.id}`} className="font-medium hover:underline">{l.borrowerName} — {l.id}</Link>
-              <span className="flex items-center gap-2"><span className="zf-num text-sm text-slate-500">{formatMoney(l.monthlyPayment)}/month</span><StatusBadge status={l.watchlist} /></span>
+            <li
+              key={l.id}
+              className={`flex items-center justify-between gap-3 border-b border-zf-border px-3 py-2.5 last:border-0 ${
+                l.watchlist === "Red"
+                  ? "border-l-4 border-l-zf-danger"
+                  : l.watchlist === "Amber"
+                    ? "border-l-4 border-l-zf-warn"
+                    : ""
+              }`}
+            >
+              <Link href={`/loans/${l.id}`} className="text-[13px] font-medium text-zf-ink hover:underline">
+                {l.borrowerName} — {l.id}
+              </Link>
+              <span className="flex items-center gap-2">
+                <span className="zf-num text-[12px] text-zf-muted">{formatMoney(l.monthlyPayment)}/mo</span>
+                <StatusBadge status={l.watchlist} />
+              </span>
             </li>
           ))}
         </ul>

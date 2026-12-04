@@ -1,16 +1,22 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import Link from "next/link";
 import { useStore } from "@/lib/store";
 import AppraisalForm from "@/components/AppraisalForm";
 import StatusBadge from "@/components/StatusBadge";
 import EmptyState from "@/components/EmptyState";
+import StageBoard from "@/components/StageBoard";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { validateAppraisalInput } from "@/lib/validation";
-import type { Appraisal } from "@/lib/types";
+import type { Appraisal, AppraisalStatus } from "@/lib/types";
+
+const STAGES: AppraisalStatus[] = ["Not started", "In progress", "Done"];
 
 export default function AppraisalsPage() {
   const { appraisals, applications, loaded, setAppraisal, formatMoney } = useStore();
   const [showForm, setShowForm] = useState(false);
+  const [view, setView] = useState<"board" | "list">("board");
   const [error, setError] = useState<string | null>(null);
   const [form, setForm] = useState({
     applicationId: "", propertyType: "Project site", location: "",
@@ -19,7 +25,22 @@ export default function AppraisalsPage() {
     status: "In progress" as Appraisal["status"],
   });
 
-  if (!loaded) return <p className="text-slate-500" role="status">Loading appraisals…</p>;
+  const stageColumns = useMemo(
+    () =>
+      STAGES.map((stage) => {
+        const items = appraisals.filter((a) => a.status === stage);
+        const total = items.reduce((s, a) => s + a.estimatedValue, 0);
+        return {
+          id: stage,
+          label: stage,
+          items,
+          totalLabel: formatMoney(total),
+        };
+      }),
+    [appraisals, formatMoney],
+  );
+
+  if (!loaded) return <p className="text-zf-muted" role="status">Loading appraisals…</p>;
 
   const withoutAppraisal = applications.filter(
     (a) => !a.appraisalId && a.status !== "Decided",
@@ -41,31 +62,41 @@ export default function AppraisalsPage() {
       estimatedValue: form.estimatedValue, basis: form.basis,
       valuationDate: form.valuationDate, confidence: form.confidence, status: form.status,
     });
-    // A server rejection is not saved — keep the form open and show
-    // it instead of closing (Cycle 14).
     if (!r.ok) { setError(r.error ?? "Could not save the appraisal."); return; }
     setShowForm(false);
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <header className="zf-page-head">
         <div>
           <h1 className="zf-h1">Appraisals</h1>
           <p className="zf-lede">
             {appraisals.filter((a) => a.status === "Done").length} done ·{" "}
             {appraisals.filter((a) => a.status !== "Done").length} pending ·{" "}
-            {withoutAppraisal.length} application{withoutAppraisal.length === 1 ? "" : "s"} without an appraisal yet
+            {withoutAppraisal.length} application{withoutAppraisal.length === 1 ? "" : "s"} without an appraisal
           </p>
         </div>
-        <button onClick={() => setShowForm((v) => !v)} className="zf-btn-primary">
-          {showForm ? "Close form" : "+ New appraisal"}
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <SegmentedControl
+            ariaLabel="Appraisals layout"
+            size="sm"
+            value={view}
+            onChange={setView}
+            options={[
+              { value: "board", label: "Board" },
+              { value: "list", label: "List" },
+            ]}
+          />
+          <button onClick={() => setShowForm((v) => !v)} className="zf-btn-primary h-8 px-3 text-xs">
+            {showForm ? "Close form" : "New appraisal"}
+          </button>
+        </div>
       </header>
 
-      <p className="rounded-md bg-slate-100 p-3 text-sm text-slate-700">
-        A decision is blocked until the linked appraisal is <strong>Done</strong>. Comparable sales
-        older than 6 months are flagged <strong>Stale</strong> — they should not carry the valuation alone.
+      <p className="rounded-zf border border-zf-border bg-zf-raised px-3 py-2 text-[13px] text-zf-muted">
+        A decision is blocked until the linked appraisal is <strong className="text-zf-ink">Done</strong>.
+        Comparables older than 6 months are flagged stale.
       </p>
 
       {showForm && (
@@ -80,7 +111,7 @@ export default function AppraisalsPage() {
                   <option key={a.id} value={a.id}>{a.id} — {a.applicantName}</option>
                 ))}
               </select>
-              {withoutAppraisal.length === 0 && <span className="mt-1 block text-xs font-normal text-slate-500">Every undecided application already has an appraisal.</span>}
+              {withoutAppraisal.length === 0 && <span className="mt-1 block text-xs font-normal text-zf-muted">Every undecided application already has an appraisal.</span>}
             </label>
             {([
               ["Property type", "propertyType", "text"],
@@ -113,14 +144,43 @@ export default function AppraisalsPage() {
               </select>
             </label>
           </div>
-          {error && <p className="mt-2 text-sm text-red-700" role="alert">{error}</p>}
+          {error && <p className="mt-2 text-sm text-zf-danger-ink" role="alert">{error}</p>}
           <button onClick={() => void create()} className="mt-4 zf-btn-primary">Create appraisal</button>
-          <p className="mt-2 text-xs text-slate-500">Creating an appraisal links it to the application, so the decision gate can see it.</p>
+          <p className="mt-2 text-xs text-zf-muted">Creating an appraisal links it to the application, so the decision gate can see it.</p>
         </section>
       )}
 
       {appraisals.length === 0 ? (
         <EmptyState title="No appraisals yet" body="Create one for an application above." />
+      ) : view === "board" ? (
+        <StageBoard
+          columns={stageColumns}
+          getKey={(a) => a.id}
+          emptyLabel="None in this stage"
+          renderCard={(a) => {
+            const app = applications.find((x) => x.id === a.applicationId);
+            return (
+              <Link
+                href={`/appraisals/${a.id}`}
+                className="block rounded-zf border border-zf-border bg-zf-surface p-3 shadow-zf transition duration-150 hover:border-zf-action/40 hover:bg-zf-action-soft/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zf-action"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <span className="min-w-0">
+                    <span className="block truncate text-[13px] font-semibold text-zf-ink">
+                      {app?.applicantName ?? a.applicationId}
+                    </span>
+                    <span className="mt-0.5 block truncate text-[11px] text-zf-muted">{a.id} · {a.location}</span>
+                  </span>
+                  <StatusBadge status={a.status} />
+                </div>
+                <p className="zf-num mt-2 text-[13px] font-semibold text-zf-ink">{formatMoney(a.estimatedValue)}</p>
+                <p className="mt-1 text-[11px] text-zf-muted">
+                  {a.confidence} confidence · {a.valuationDate}
+                </p>
+              </Link>
+            );
+          }}
+        />
       ) : (
         <div className="space-y-4">
           {appraisals.map((a) => (
@@ -128,7 +188,7 @@ export default function AppraisalsPage() {
               <div className="mb-1 flex items-center gap-2 text-sm">
                 <StatusBadge status={a.status} />
                 <StatusBadge status={a.confidence} />
-                <span className="text-slate-500">Valued at {formatMoney(a.estimatedValue)}</span>
+                <span className="text-zf-muted">Valued at {formatMoney(a.estimatedValue)}</span>
               </div>
               <AppraisalForm appraisal={a} />
             </div>

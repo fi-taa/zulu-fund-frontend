@@ -5,19 +5,21 @@ import Link from "next/link";
 import { useStore } from "@/lib/store";
 import { countUnread, sortNotificationsNewestFirst } from "@/lib/api";
 import EmptyState from "@/components/EmptyState";
+import MetricStrip from "@/components/MetricStrip";
+import { Button } from "@/components/ui/button";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 
 export default function NotificationsPage() {
   const { notifications, loaded, apiError, markNotificationRead, markAllNotificationsRead } = useStore();
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
-  if (!loaded) return <p className="text-slate-500">Loading…</p>;
-  // Live list from GET /api/notifications when the server is up
-  // (seed rows + one unread row per decision, booking and missed
-  // payment since backend Cycle 24); the seeded demo list only when
-  // the server is unreachable. Newest first — the server lists
-  // oldest first, which buries the newest event at the bottom.
+  const [filter, setFilter] = useState<"all" | "unread">("all");
+
+  if (!loaded) return <p className="text-zf-muted" role="status">Loading…</p>;
+
   const sorted = sortNotificationsNewestFirst(notifications);
   const unread = countUnread(notifications);
+  const shown = filter === "unread" ? sorted.filter((n) => !n.read) : sorted;
 
   const handleMarkRead = async (id: string) => {
     setError(null);
@@ -36,54 +38,79 @@ export default function NotificationsPage() {
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <header className="zf-page-head">
         <div>
           <h1 className="zf-h1">Notifications</h1>
           <p className="zf-lede">
-            {unread} unread · {notifications.length} total.{" "}
-            {apiError
-              ? "Showing MVP notifications — the Zulu Fund server is not reachable."
-              : "Live from the Zulu Fund server — decisions, bookings and missed payments appear here as they happen."}
+            {apiError ? "MVP list — server unreachable." : "Live decisions, bookings, and missed payments."}
           </p>
         </div>
-        <button
-          onClick={() => void handleMarkAllRead()}
-          disabled={unread === 0 || busyId !== null}
-          className="zf-btn-primary shrink-0"
-        >
-          {busyId === "all" ? "Marking all read…" : "Mark all read"}
-        </button>
+        <Button size="sm" disabled={unread === 0 || busyId !== null} onClick={() => void handleMarkAllRead()}>
+          {busyId === "all" ? "Marking…" : "Mark all read"}
+        </Button>
       </header>
-      {error && <p className="text-sm font-semibold text-red-700" role="alert">{error}</p>}
-      {sorted.length === 0 ? (
-        <EmptyState title="No notifications yet" body="Decisions, bookings and missed payments will appear here." />
+
+      <MetricStrip
+        items={[
+          { label: "Unread", value: unread, tone: unread ? "warn" : "ok" },
+          { label: "Total", value: notifications.length },
+        ]}
+      />
+
+      <SegmentedControl
+        ariaLabel="Filter notifications"
+        size="sm"
+        value={filter}
+        onChange={setFilter}
+        options={[
+          { value: "all", label: `All (${sorted.length})` },
+          { value: "unread", label: `Unread (${unread})` },
+        ]}
+      />
+
+      {error && (
+        <p className="text-sm font-semibold text-zf-danger-ink" role="alert">
+          {error}
+        </p>
+      )}
+
+      {shown.length === 0 ? (
+        <EmptyState
+          title={filter === "unread" ? "All caught up" : "No notifications yet"}
+          body={filter === "unread" ? "Nothing unread." : "Decisions, bookings and missed payments will appear here."}
+        />
       ) : (
-        <div className="space-y-3">
-          {sorted.map((n) => (
-            <article key={n.id} className={`zf-card ${n.read ? "bg-slate-50" : "border-l-4 border-l-teal-600"}`}>
-              <div className="flex items-center justify-between gap-3">
-                <span className="flex min-w-0 flex-wrap items-center gap-2">
-                  <Link href={n.href} className="font-semibold hover:underline">{n.title}</Link>
+        <ul className="overflow-hidden rounded-zf-lg border border-zf-border bg-zf-surface shadow-zf">
+          {shown.map((n) => (
+            <li
+              key={n.id}
+              className={`flex flex-wrap items-start justify-between gap-3 border-b border-zf-border px-3 py-3 last:border-0 ${
+                n.read ? "bg-zf-raised/50" : "border-l-4 border-l-zf-action"
+              }`}
+            >
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Link href={n.href} className="text-[13px] font-semibold text-zf-ink hover:text-zf-action hover:underline">
+                    {n.title}
+                  </Link>
                   {!n.read && (
-                    <span className="rounded-full bg-teal-700 px-2 py-0.5 text-xs font-bold text-white">Unread</span>
+                    <span className="rounded-full bg-zf-action px-2 py-0.5 text-[10px] font-semibold text-zf-action-ink">
+                      Unread
+                    </span>
                   )}
-                </span>
-                <span className="shrink-0 text-xs text-slate-500">{n.createdAt}</span>
+                </div>
+                <p className="mt-1 text-[12px] text-zf-muted">{n.body}</p>
+                <p className="mt-1 text-[11px] text-zf-faint">{n.createdAt}</p>
               </div>
-              <p className="mt-1 text-sm text-slate-600">{n.body}</p>
               {!n.read && (
-                <button
-                  onClick={() => void handleMarkRead(n.id)}
-                  disabled={busyId !== null}
-                  className="zf-btn-primary mt-2 px-3 py-1.5"
-                >
-                  {busyId === n.id ? "Marking read…" : "Mark read"}
-                </button>
+                <Button size="sm" variant="secondary" disabled={busyId !== null} onClick={() => void handleMarkRead(n.id)}>
+                  {busyId === n.id ? "…" : "Mark read"}
+                </Button>
               )}
-            </article>
+            </li>
           ))}
-        </div>
+        </ul>
       )}
     </div>
   );

@@ -3,39 +3,76 @@
 import Link from "next/link";
 import { useStore } from "@/lib/store";
 import StatusBadge from "@/components/StatusBadge";
+import MetricStrip from "@/components/MetricStrip";
+import { Button } from "@/components/ui/button";
 
 export default function ProductsPage() {
   const { products, loaded, formatMoney } = useStore();
-  if (!loaded) return <p className="text-slate-500">Loading…</p>;
+  if (!loaded) return <p className="text-zf-muted" role="status">Loading…</p>;
+
+  const active = products.filter((p) => p.active).length;
+
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <header className="zf-page-head">
         <div>
           <h1 className="zf-h1">Loan products</h1>
-          <p className="zf-lede">DBE-style products: project / investment loans, working capital, SME loans, lease and idea financing. Rates set by DBE policy and confirmed with DBE at immersion (the MVP uses illustrative rates only).</p>
+          <p className="zf-lede">Project, working capital, SME, lease — illustrative rates only.</p>
         </div>
-        <Link href="/products/new" className="zf-btn-primary">+ New product</Link>
+        <Button asChild size="sm">
+          <Link href="/products/new">New product</Link>
+        </Button>
       </header>
-      <div className="grid gap-4 md:grid-cols-2">
+
+      <MetricStrip
+        items={[
+          { label: "Products", value: products.length },
+          { label: "Active", value: active, tone: "ok" },
+        ]}
+        trailing="Rates are MVP parameters, not a DBE claim"
+      />
+
+      <div className="grid gap-3 md:grid-cols-2">
         {products.map((p) => (
-          <article key={p.id} className="zf-card zf-card-hover">
+          <article key={p.id} className="rounded-zf-lg border border-zf-border bg-zf-surface p-4 shadow-zf transition duration-150 hover:border-zf-action/35">
             <div className="flex items-start justify-between gap-2">
-              <h2 className="text-lg font-semibold"><Link href={`/products/${p.id}`} className="hover:underline">{p.name}</Link></h2>
-              <StatusBadge status={p.active ? "Done" : "Not started"} />
+              <h2 className="text-[15px] font-semibold text-zf-ink">
+                <Link href={`/products/${p.id}`} className="hover:text-zf-action hover:underline">
+                  {p.name}
+                </Link>
+              </h2>
+              <StatusBadge status={p.active ? "Active" : "Inactive"} tone={p.active ? "good" : "neutral"} />
             </div>
-            <p className="mt-1 text-sm text-slate-600">{p.description}</p>
-            <dl className="mt-3 grid grid-cols-2 gap-2 text-sm">
-              <div><dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">Illustrative rate</dt><dd className="font-semibold zf-num">{p.minRatePct}–{p.maxRatePct}%</dd></div>
-              <div><dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">Max term</dt><dd className="font-semibold zf-num">{p.maxTermYears} years</dd></div>
-              <div><dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">Max LTV</dt><dd className="font-semibold zf-num">{p.maxLtvPct}%</dd></div>
-              <div><dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">Max amount</dt><dd className="font-semibold zf-num">{formatMoney(p.maxAmount)}</dd></div>
-              <div><dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">Sector</dt><dd>{p.sector ?? "—"}</dd></div>
-              <div><dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">Grace / equity</dt><dd>{p.graceYears ?? 0}y grace · {p.equityPct ?? 25}% equity</dd></div>
+            <p className="mt-1 text-[13px] text-zf-muted">{p.description}</p>
+            <dl className="mt-3 grid grid-cols-2 gap-2 text-[12px]">
+              <div>
+                <dt className="text-[10px] font-semibold uppercase tracking-[0.04em] text-zf-muted">Rate</dt>
+                <dd className="zf-num font-semibold text-zf-ink">{p.minRatePct}–{p.maxRatePct}%</dd>
+              </div>
+              <div>
+                <dt className="text-[10px] font-semibold uppercase tracking-[0.04em] text-zf-muted">Max term</dt>
+                <dd className="zf-num font-semibold text-zf-ink">{p.maxTermYears}y</dd>
+              </div>
+              <div>
+                <dt className="text-[10px] font-semibold uppercase tracking-[0.04em] text-zf-muted">Max LTV</dt>
+                <dd className="zf-num font-semibold text-zf-ink">{p.maxLtvPct}%</dd>
+              </div>
+              <div>
+                <dt className="text-[10px] font-semibold uppercase tracking-[0.04em] text-zf-muted">Max amount</dt>
+                <dd className="zf-num font-semibold text-zf-ink">{formatMoney(p.maxAmount)}</dd>
+              </div>
+              <div>
+                <dt className="text-[10px] font-semibold uppercase tracking-[0.04em] text-zf-muted">Sector</dt>
+                <dd className="text-zf-ink">{p.sector ?? "—"}</dd>
+              </div>
+              <div>
+                <dt className="text-[10px] font-semibold uppercase tracking-[0.04em] text-zf-muted">Grace / equity</dt>
+                <dd className="text-zf-ink">{p.graceYears ?? 0}y · {p.equityPct ?? 25}%</dd>
+              </div>
             </dl>
           </article>
         ))}
       </div>
-      <p className="text-xs text-slate-500">Illustrative rates only — these ranges are MVP parameters, not a DBE rate claim. Actual rates are set by DBE policy and confirmed with DBE at immersion.</p>
     </div>
   );
 }

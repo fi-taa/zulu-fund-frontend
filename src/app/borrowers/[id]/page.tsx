@@ -9,7 +9,7 @@ import EmptyState from "@/components/EmptyState";
 export default function BorrowerDetailPage() {
   const params = useParams();
   const { borrowers, loans, applications, loaded, formatMoney } = useStore();
-  if (!loaded) return <p className="text-slate-500">Loading…</p>;
+  if (!loaded) return <p className="text-zf-muted">Loading…</p>;
   const borrower = borrowers.find((b) => b.id === params.id);
   if (!borrower) return <div className="space-y-4"><EmptyState title="Borrower not found" body={`No borrower with ID ${params.id}.`} /><Link href="/borrowers" className="font-semibold hover:underline">← Back to borrowers</Link></div>;
   const myLoans = loans.filter((l) => l.borrowerName === borrower.name);
@@ -26,16 +26,16 @@ export default function BorrowerDetailPage() {
       </header>
       <dl className="zf-card grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {[["Total borrowed", formatMoney(borrower.totalBorrowed)], ["Active loans", String(borrower.activeLoans)], ["Missed payments", String(borrower.missedPayments)], ["Watchlist", borrower.watchlist]].map(([k, v]) => (
-          <div key={k}><dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">{k}</dt><dd className="font-semibold zf-num">{v}</dd></div>
+          <div key={k}><dt className="text-xs font-semibold uppercase tracking-wide text-zf-muted">{k}</dt><dd className="font-semibold zf-num">{v}</dd></div>
         ))}
       </dl>
       <section className="zf-card">
         <h2 className="text-lg font-semibold">Loans</h2>
-        {myLoans.length === 0 ? <p className="mt-2 text-sm text-slate-500">No loans yet — this promoter has only applied so far.</p> : (
+        {myLoans.length === 0 ? <p className="mt-2 text-sm text-zf-muted">No loans yet — this promoter has only applied so far.</p> : (
           <ul className="mt-2 divide-y">{myLoans.map((l) => (
             <li key={l.id} className="flex justify-between gap-3 py-2">
               <Link href={`/loans/${l.id}`} className="font-medium hover:underline">{l.id} · {l.sector ?? ""}</Link>
-              <span className="flex items-center gap-2"><span className="zf-num text-sm text-slate-500">{formatMoney(l.principal)} · {formatMoney(l.monthlyPayment)}/month</span><StatusBadge status={l.watchlist} /></span>
+              <span className="flex items-center gap-2"><span className="zf-num text-sm text-zf-muted">{formatMoney(l.principal)} · {formatMoney(l.monthlyPayment)}/month</span><StatusBadge status={l.watchlist} /></span>
             </li>
           ))}</ul>
         )}
