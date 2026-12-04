@@ -248,22 +248,34 @@ export default function Nav({ children }: { children: React.ReactNode }) {
   const [publicMenuOpen, setPublicMenuOpen] = useState(false);
   const { notifications, user } = useStore();
   const unread = notifications.filter((n) => !n.read).length;
-  const isPublic = PUBLIC_LINKS.some((l) => l.href === pathname) || pathname === "/" || pathname === "/login" || pathname === "/help";
+  const isPublic =
+    PUBLIC_LINKS.some((l) => l.href === pathname) ||
+    pathname === "/" ||
+    pathname === "/login" ||
+    pathname === "/help" ||
+    pathname === "/pilot";
 
   if (isPublic) {
     const onHero = pathname === "/";
+    const mktWash =
+      onHero ||
+      pathname === "/about" ||
+      pathname === "/features" ||
+      pathname === "/how-it-works" ||
+      pathname === "/contact" ||
+      pathname === "/pilot";
     return (
       <>
       <header
         className={cn(
           "z-40 border-b",
-          onHero
+          mktWash
             ? "absolute inset-x-0 top-0 border-white/15 bg-transparent"
             : "sticky top-0 border-zf-border bg-white/95 backdrop-blur-md",
         )}
       >
         <div className="mx-auto flex max-w-6xl items-center gap-4 px-4 py-3 sm:px-6">
-          <Logo onHero={onHero} />
+          <Logo onHero={mktWash} />
           <nav aria-label="About Zulu Fund" className="ml-2 hidden items-center gap-0.5 lg:flex">
             {PUBLIC_LINKS.filter((l) => l.href !== "/").map((l) => {
               const active = isActive(pathname, l.href);
@@ -274,7 +286,7 @@ export default function Nav({ children }: { children: React.ReactNode }) {
                   aria-current={active ? "page" : undefined}
                   className={cn(
                     "rounded-zf px-3 py-2 text-sm font-medium transition",
-                    onHero
+                    mktWash
                       ? active
                         ? "bg-white/15 text-white"
                         : "text-white/90 hover:bg-white/10 hover:text-white"
@@ -289,7 +301,7 @@ export default function Nav({ children }: { children: React.ReactNode }) {
             })}
           </nav>
           <div className="ml-auto flex items-center gap-2">
-            {onHero ? (
+            {mktWash ? (
               <>
                 <Link
                   href={user ? "/dashboard" : "/login"}
@@ -310,7 +322,7 @@ export default function Nav({ children }: { children: React.ReactNode }) {
               type="button"
               className={cn(
                 "rounded-zf border p-2 lg:hidden",
-                onHero ? "border-white/35 text-white" : "border-zf-border-strong text-zf-ink",
+                mktWash ? "border-white/35 text-white" : "border-zf-border-strong text-zf-ink",
               )}
               aria-expanded={publicMenuOpen}
               aria-label={publicMenuOpen ? "Close menu" : "Open menu"}
@@ -321,7 +333,7 @@ export default function Nav({ children }: { children: React.ReactNode }) {
           </div>
         </div>
         {publicMenuOpen && (
-          <div className={cn("border-t px-4 py-3 lg:hidden", onHero ? "border-white/15 bg-[#062e2a]/95" : "border-zf-border bg-zf-surface")}>
+          <div className={cn("border-t px-4 py-3 lg:hidden", mktWash ? "border-white/15 bg-[#062e2a]/95" : "border-zf-border bg-zf-surface")}>
             <nav aria-label="About Zulu Fund (mobile)" className="flex flex-col gap-1">
               {PUBLIC_LINKS.filter((l) => l.href !== "/").map((l) => (
                 <Link
@@ -330,7 +342,7 @@ export default function Nav({ children }: { children: React.ReactNode }) {
                   onClick={() => setPublicMenuOpen(false)}
                   className={cn(
                     "rounded-zf px-3 py-2 text-sm font-medium",
-                    onHero
+                    mktWash
                       ? isActive(pathname, l.href) ? "bg-white/15 text-white" : "text-teal-50"
                       : isActive(pathname, l.href) ? "bg-zf-action-soft text-zf-action-soft-ink" : "text-zf-ink",
                   )}
@@ -341,7 +353,7 @@ export default function Nav({ children }: { children: React.ReactNode }) {
               <Link
                 href={user ? "/dashboard" : "/login"}
                 onClick={() => setPublicMenuOpen(false)}
-                className={cn("rounded-zf px-3 py-2 text-sm font-semibold sm:hidden", onHero ? "text-white" : "text-zf-action")}
+                className={cn("rounded-zf px-3 py-2 text-sm font-semibold sm:hidden", mktWash ? "text-white" : "text-zf-action")}
               >
                 {user ? "Open MVP →" : "Sign in →"}
               </Link>
@@ -349,7 +361,7 @@ export default function Nav({ children }: { children: React.ReactNode }) {
           </div>
         )}
       </header>
-      <main className={onHero ? "w-full flex-1" : "mx-auto w-full max-w-6xl flex-1 px-4 py-10 sm:px-6"}>
+      <main className={mktWash ? "w-full flex-1" : "mx-auto w-full max-w-6xl flex-1 px-4 py-10 sm:px-6"}>
         <AuthGate>{children}</AuthGate>
       </main>
       <Footer />
