@@ -1,0 +1,13 @@
+node_modules/
+.next/
+out/
+.env
+.env.local
+backend/.venv/
+backend/__pycache__/
+backend/zulu_fund_demo.db
+backend/*.db
+*.pyc
+__pycache__/
+.DS_Store
+.impeccable/bin/

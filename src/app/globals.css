@@ -1,0 +1,153 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+  /* Teal-tinted operate neutrals — daylight desk, not raw slate */
+  --zf-bg: #f3f7f6;
+  --zf-surface: #ffffff;
+  --zf-raised: #f7faf9;
+  --zf-ink: #10241f;
+  --zf-muted: #4a635c;
+  --zf-faint: #6b827a;
+  --zf-border: #d5e2dd;
+  --zf-border-strong: #b7cbc3;
+  --zf-action: #0b5e57;
+  --zf-action-hover: #084840;
+  --zf-action-ink: #ffffff;
+  --zf-action-soft: #e4f3ef;
+  --zf-action-soft-ink: #0a4a45;
+  --zf-warn: #b45309;
+  --zf-warn-soft: #fff7ed;
+  --zf-warn-ink: #9a3412;
+  --zf-danger: #b91c1c;
+  --zf-danger-soft: #fef2f2;
+  --zf-danger-ink: #991b1b;
+  --zf-ok: #15803d;
+  --zf-ok-soft: #ecfdf5;
+  --zf-ok-ink: #166534;
+  --zf-ring: #0f766e;
+  --zf-radius: 0.5rem;
+  --zf-radius-sm: 0.375rem;
+  --zf-radius-lg: 0.75rem;
+  --zf-shadow: 0 1px 2px rgba(16, 36, 31, 0.06), 0 1px 3px rgba(16, 36, 31, 0.04);
+  --zf-shadow-md: 0 4px 12px rgba(16, 36, 31, 0.08), 0 1px 3px rgba(16, 36, 31, 0.05);
+}
+
+@layer base {
+  body {
+    @apply bg-zf-bg text-zf-ink antialiased font-sans;
+    font-feature-settings: "ss01", "tnum";
+  }
+
+  ::selection {
+    background: var(--zf-action-soft);
+    color: var(--zf-action-soft-ink);
+  }
+
+  a {
+    @apply text-zf-action;
+  }
+
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible,
+  [role="combobox"]:focus-visible,
+  [data-focus-ring]:focus-visible {
+    outline: 2px solid var(--zf-ring);
+    outline-offset: 2px;
+  }
+
+  input[aria-invalid="true"],
+  select[aria-invalid="true"],
+  textarea[aria-invalid="true"] {
+    border-color: var(--zf-danger);
+  }
+
+  input[type="number"]::-webkit-outer-spin-button,
+  input[type="number"]::-webkit-inner-spin-button {
+    -webkit-appearance: auto;
+  }
+
+  /* Themed scrollbars for dense operate tables */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--zf-border-strong) transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-mkt-rise,
+  .animate-mkt-fade,
+  .animate-mkt-drift {
+    animation: none !important;
+  }
+}
+
+@layer components {
+  /* Thin aliases for pages not yet migrated — map to new tokens */
+  .zf-card {
+    @apply rounded-zf-lg border border-zf-border bg-zf-surface p-5 shadow-zf;
+  }
+  .zf-card-hover {
+    @apply transition duration-150 ease-out hover:-translate-y-0.5 hover:border-zf-action hover:shadow-zf-md;
+  }
+  .zf-h1 {
+    @apply text-2xl font-semibold tracking-tight text-zf-ink sm:text-[1.75rem];
+  }
+  .zf-lede {
+    @apply mt-1.5 max-w-2xl text-sm leading-relaxed text-zf-muted sm:text-[0.9375rem];
+  }
+  .zf-page-head {
+    @apply flex flex-wrap items-start justify-between gap-3;
+  }
+  .zf-btn-primary {
+    @apply inline-flex h-9 items-center justify-center gap-2 rounded-zf bg-zf-action px-4 text-sm font-semibold text-zf-action-ink shadow-zf transition hover:bg-zf-action-hover focus-visible:outline-2 active:bg-zf-action-hover disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .zf-btn-secondary {
+    @apply inline-flex h-9 items-center justify-center gap-2 rounded-zf border border-zf-border-strong bg-zf-surface px-4 text-sm font-semibold text-zf-ink shadow-zf transition hover:bg-zf-raised focus-visible:outline-2 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .zf-btn-ghost {
+    @apply inline-flex h-9 items-center justify-center gap-2 rounded-zf px-4 text-sm font-semibold text-zf-action transition hover:bg-zf-action-soft focus-visible:outline-2 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .zf-btn-danger {
+    @apply inline-flex h-9 items-center justify-center gap-2 rounded-zf border border-zf-danger bg-zf-surface px-4 text-sm font-semibold text-zf-danger-ink transition hover:bg-zf-danger-soft focus-visible:outline-2 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .zf-label {
+    @apply block text-sm font-medium text-zf-ink;
+  }
+  .zf-input {
+    @apply mt-1.5 w-full rounded-zf border border-zf-border-strong bg-zf-surface px-3 py-2 text-sm text-zf-ink placeholder:text-zf-faint focus:border-zf-action focus:outline-none;
+  }
+  .zf-select {
+    @apply mt-1.5 w-full rounded-zf border border-zf-border-strong bg-zf-surface px-3 py-2 pr-8 text-sm text-zf-ink focus:border-zf-action focus:outline-none;
+  }
+  .zf-table-wrap {
+    @apply overflow-x-auto rounded-zf-lg border border-zf-border bg-zf-surface shadow-zf;
+  }
+  .zf-table {
+    @apply w-full text-sm;
+  }
+  .zf-table thead th {
+    @apply border-b border-zf-border bg-zf-raised px-3.5 py-2.5 text-left text-[11px] font-semibold uppercase tracking-[0.06em] text-zf-muted;
+  }
+  .zf-table tbody td {
+    @apply border-b border-zf-border px-3.5 py-2.5 align-top text-zf-ink last:border-b-0;
+  }
+  .zf-table tbody tr {
+    @apply transition hover:bg-zf-raised;
+  }
+  .zf-num {
+    @apply tabular-nums;
+  }
+  .zf-divider {
+    @apply border-t border-zf-border;
+  }
+  /* Legacy eyebrow kept for unmigrated marketing pages only */
+  .zf-eyebrow {
+    @apply text-xs font-bold uppercase tracking-[0.14em] text-zf-action;
+  }
+}
