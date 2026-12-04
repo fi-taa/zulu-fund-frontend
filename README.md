@@ -987,6 +987,16 @@ lending decision.
 6. Automated end-to-end tests for the full flow, and deletion of the demo
    seed before any real data is used.
 
+## Cloud Run demo deployment
+
+The Dockerfiles build the Next.js frontend and FastAPI backend as separate
+Cloud Run services. `.github/workflows/deploy-cloud-run.yml` deploys both
+services to `europe-west1` on pushes to `main` (or manual workflow dispatch).
+It uses GitHub Actions Workload Identity Federation; no service-account key
+is stored in GitHub. The public demo uses in-memory SQLite seeded with
+fictional data, so changes are lost on instance restarts; do not use it for
+real borrower data.
+
 ## Project layout
 
 ```

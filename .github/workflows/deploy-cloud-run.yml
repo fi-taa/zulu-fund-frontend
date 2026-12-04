@@ -1,0 +1,78 @@
+name: Deploy to Cloud Run
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: cloud-run-production
+  cancel-in-progress: false
+
+env:
+  PROJECT_ID: zulu-dine-492112
+  REGION: europe-west1
+  REGISTRY: europe-west1-docker.pkg.dev
+  REPOSITORY: zulu-containers
+  GCP_RUNTIME_SERVICE_ACCOUNT: zulu-fund-runtime@zulu-dine-492112.iam.gserviceaccount.com
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - id: auth
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/562272610794/locations/global/workloadIdentityPools/zulu-fund-github/providers/github
+          service_account: zulu-fund-deploy@zulu-dine-492112.iam.gserviceaccount.com
+          project_id: zulu-dine-492112
+
+      - uses: google-github-actions/setup-gcloud@v2
+
+      - name: Configure Docker
+        run: gcloud auth configure-docker "$REGISTRY" --quiet
+
+      - name: Build and push API image
+        run: |
+          docker build --file backend/Dockerfile \
+            --tag "$REGISTRY/$PROJECT_ID/$REPOSITORY/zulu-fund-api:$GITHUB_SHA" \
+            backend
+          docker push "$REGISTRY/$PROJECT_ID/$REPOSITORY/zulu-fund-api:$GITHUB_SHA"
+
+      - name: Deploy API
+        run: |
+          gcloud run deploy zulu-fund-api \
+            --image "$REGISTRY/$PROJECT_ID/$REPOSITORY/zulu-fund-api:$GITHUB_SHA" \
+            --region "$REGION" \
+            --platform managed \
+            --allow-unauthenticated \
+            --port 8080 \
+            --max 1 \
+            --service-account "$GCP_RUNTIME_SERVICE_ACCOUNT" \
+            --set-env-vars "ZULU_FUND_DB=:memory:,ZULU_FUND_REQUIRE_AUTH=0,ZULU_FUND_FRONTEND_ORIGIN=https://fund.zulu-tech.com" \
+            --set-secrets "ZULU_FUND_AUTH_SECRET=zulu-fund-auth-secret:latest" \
+            --quiet
+
+      - name: Build and push frontend image
+        run: |
+          docker build \
+            --build-arg "NEXT_PUBLIC_ZULU_FUND_API_URL=https://api.fund.zulu-tech.com" \
+            --tag "$REGISTRY/$PROJECT_ID/$REPOSITORY/zulu-fund-web:$GITHUB_SHA" \
+            .
+          docker push "$REGISTRY/$PROJECT_ID/$REPOSITORY/zulu-fund-web:$GITHUB_SHA"
+
+      - name: Deploy frontend
+        run: |
+          gcloud run deploy zulu-fund-web \
+            --image "$REGISTRY/$PROJECT_ID/$REPOSITORY/zulu-fund-web:$GITHUB_SHA" \
+            --region "$REGION" \
+            --platform managed \
+            --allow-unauthenticated \
+            --port 8080 \
+            --quiet
