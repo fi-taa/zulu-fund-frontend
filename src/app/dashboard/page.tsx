@@ -237,7 +237,7 @@ export default function Dashboard() {
             ))}
           </div>
         </section>
-        <section className="w-full rounded-zf-lg border border-zf-action/25 bg-zf-action-soft/50 px-3 py-2 sm:w-auto">
+        <section className="w-full rounded-zf-lg border border-zf-border bg-zf-action-soft/50 px-3 py-2 sm:w-auto">
           <p className="text-[10px] font-medium uppercase tracking-[0.04em] text-zf-action-soft-ink/80">Booked principal</p>
           <p className="zf-num mt-0.5 text-[16px] font-semibold leading-none text-zf-ink">{formatMoney(portfolio)}</p>
           <p className="mt-0.5 text-[11px] text-zf-muted">{loans.length} loans · {formatMoney(monthlyInflow)}/mo</p>

@@ -43,8 +43,9 @@ html[data-theme="dark"] {
   --zf-ink: #e7f0ec;
   --zf-muted: #9bb0a7;
   --zf-faint: #7a9087;
-  --zf-border: #243832;
-  --zf-border-strong: #355048;
+  /* Keep borders near surface — bright teal/white hairlines wash out the desk */
+  --zf-border: #1c2824;
+  --zf-border-strong: #273530;
   --zf-action: #2dd4bf;
   --zf-action-hover: #5eead4;
   --zf-action-ink: #042f2e;
@@ -60,8 +61,8 @@ html[data-theme="dark"] {
   --zf-ok-soft: #052e16;
   --zf-ok-ink: #bbf7d0;
   --zf-ring: #2dd4bf;
-  --zf-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 1px 3px rgba(0, 0, 0, 0.25);
-  --zf-shadow-md: 0 4px 16px rgba(0, 0, 0, 0.4), 0 1px 3px rgba(0, 0, 0, 0.3);
+  --zf-shadow: 0 1px 2px rgba(0, 0, 0, 0.45), 0 1px 3px rgba(0, 0, 0, 0.3);
+  --zf-shadow-md: 0 4px 16px rgba(0, 0, 0, 0.5), 0 1px 3px rgba(0, 0, 0, 0.35);
 }
 
 @layer base {
@@ -185,4 +186,12 @@ html[data-theme="dark"] {
   position: relative;
   z-index: 61 !important;
   border-radius: var(--zf-radius);
+}
+
+/* After utilities: teal/opacity borders read as white hairlines on dark surfaces */
+html[data-theme="dark"] .border-zf-action\/25,
+html[data-theme="dark"] .border-zf-action\/30,
+html[data-theme="dark"] .border-zf-action\/35,
+html[data-theme="dark"] .border-zf-action\/40 {
+  border-color: var(--zf-border-strong);
 }
