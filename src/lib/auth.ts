@@ -76,16 +76,20 @@ export async function fetchAuthProviders(): Promise<{ default: string; providers
   return authRequest("/api/auth/providers");
 }
 
-export async function loginWithPassword(email: string, password: string): Promise<LoginResult> {
-  const data = await authRequest<{
-    token: string;
-    user: { id: string; name: string; email: string; role: Role; active: boolean };
-    demo: boolean;
-    provider: string;
-  }>("/api/auth/login", {
-    method: "POST",
-    body: JSON.stringify({ email, password }),
-  });
+const AUTH_ROUTES = ["/login", "/signup", "/forgot-password"];
+
+export function isAuthRoute(pathname: string): boolean {
+  return AUTH_ROUTES.some((path) => pathname === path);
+}
+
+type SessionPayload = {
+  token: string;
+  user: { id: string; name: string; email: string; role: Role; active: boolean };
+  demo: boolean;
+  provider: string;
+};
+
+function storeLogin(data: SessionPayload): LoginResult {
   const user: DemoUser = {
     id: data.user.id,
     name: data.user.name,
@@ -95,6 +99,22 @@ export async function loginWithPassword(email: string, password: string): Promis
   };
   persistSession(data.token, user);
   return { token: data.token, user, demo: data.demo, provider: data.provider };
+}
+
+export async function loginWithPassword(email: string, password: string): Promise<LoginResult> {
+  const data = await authRequest<SessionPayload>("/api/auth/login", {
+    method: "POST",
+    body: JSON.stringify({ email, password }),
+  });
+  return storeLogin(data);
+}
+
+export async function registerAccount(name: string, email: string, password: string): Promise<LoginResult> {
+  const data = await authRequest<SessionPayload>("/api/auth/register", {
+    method: "POST",
+    body: JSON.stringify({ name, email, password }),
+  });
+  return storeLogin(data);
 }
 
 export async function fetchMe(): Promise<DemoUser> {

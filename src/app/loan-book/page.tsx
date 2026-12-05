@@ -97,13 +97,11 @@ export default function LoanBookPage() {
                         : ""
                   }`}
                 >
-                  <div className="flex items-start justify-between gap-2">
-                    <span className="min-w-0">
-                      <span className="block truncate text-[13px] font-semibold text-zf-ink">{l.borrowerName}</span>
-                      <span className="mt-0.5 block truncate text-[11px] text-zf-muted">{l.id}</span>
-                    </span>
+                  <div className="flex flex-wrap items-start justify-between gap-x-2 gap-y-1">
+                    <span className="min-w-0 truncate text-[13px] font-semibold text-zf-ink">{l.borrowerName}</span>
                     <StatusBadge status={l.watchlist} />
                   </div>
+                  <span className="mt-0.5 block truncate text-[11px] text-zf-muted">{l.id}</span>
                   <p className="zf-num mt-2 text-[13px] font-semibold text-zf-ink">{formatMoney(l.principal)}</p>
                   {action ? (
                     <p className="mt-1.5 line-clamp-2 text-[11px] text-zf-muted">{action}</p>

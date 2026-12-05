@@ -21,6 +21,14 @@ export const metadata: Metadata = {
   title: "Zulu Fund — Lending Platform",
   description:
     "Zulu Fund by Zulu Tech PLC: a lending platform MVP — applications, loan sizer, appraisals, decisions and early-warning loan book.",
+  icons: {
+    icon: [
+      { url: "/icons/favicon-48.png", sizes: "48x48", type: "image/png" },
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    apple: { url: "/icons/apple-touch-icon.png", sizes: "180x180" },
+  },
 };
 
 const themeBoot = `(function(){try{var k="zulu-fund-theme";var t=localStorage.getItem(k);if(t!=="light"&&t!=="dark")t=window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",t);}catch(e){}})();`;

@@ -46,9 +46,9 @@ export default function ProductDetailPage() {
         {checkError && <p className="mt-2 text-sm text-zf-danger-ink">{checkError}</p>}
         {check && (
           <div className="mt-3">
-            <p className={`font-semibold ${check.passed ? "text-green-700" : "text-zf-danger-ink"}`}>{check.passed ? "Passed all rules" : "Failed one or more rules"}</p>
+            <p className={`font-semibold ${check.passed ? "text-zf-ok-ink" : "text-zf-danger-ink"}`}>{check.passed ? "Passed all rules" : "Failed one or more rules"}</p>
             <ul className="mt-2 space-y-1 text-sm">{check.checks.map((c) => (
-              <li key={c.rule} className="flex justify-between gap-3"><span>{c.rule}</span><span className={c.passed ? "text-green-700" : "text-zf-danger-ink"}>{c.passed ? "Pass" : "Fail"} ({String(c.value)})</span></li>
+              <li key={c.rule} className="flex justify-between gap-3"><span>{c.rule}</span><span className={c.passed ? "text-zf-ok-ink" : "text-zf-danger-ink"}>{c.passed ? "Pass" : "Fail"} ({String(c.value)})</span></li>
             ))}</ul>
           </div>
         )}

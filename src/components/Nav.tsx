@@ -14,6 +14,7 @@ import SessionBar from "./SessionBar";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 import { useStore } from "@/lib/store";
+import { isAuthRoute } from "@/lib/auth";
 import { filterNavByRole, ROLE_HOME } from "@/lib/roles";
 import type { Role } from "@/lib/types";
 
@@ -99,6 +100,14 @@ function isActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
+const APP_HREFS = APP_GROUPS.flatMap((g) => g.items.map((i) => i.href));
+
+/** Sidebar: only the most specific matching item is active (/appraisals/comparables ≠ /appraisals). */
+function isSidebarActive(pathname: string, href: string) {
+  if (!isActive(pathname, href)) return false;
+  return !APP_HREFS.some((h) => h !== href && h.startsWith(`${href}/`) && isActive(pathname, h));
+}
+
 function Icon({ kind, className = "h-4 w-4" }: { kind: string; className?: string }) {
   const p = {
     stroke: "currentColor",
@@ -160,22 +169,12 @@ function Icon({ kind, className = "h-4 w-4" }: { kind: string; className?: strin
 
 function Logo({ onHero = false }: { onHero?: boolean }) {
   return (
-    <Link href="/" className="flex items-center gap-2.5" aria-label="Zulu Fund — home">
-      <span
-        className={cn(
-          "flex h-9 w-9 shrink-0 items-center justify-center rounded-zf text-lg font-bold",
-          onHero ? "bg-white text-zf-action" : "bg-zf-action text-zf-action-ink",
-        )}
-      >
-        Z
+    <Link href="/" className="flex items-center gap-2.5" aria-label="Zulu Fund home">
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-zf bg-white p-1">
+        <img src="/brand/zulu-mark.svg" alt="" className="h-7 w-7 object-contain" />
       </span>
-      <span className="leading-tight">
-        <span className={cn("block text-[17px] font-semibold tracking-tight", onHero ? "text-white" : "text-zf-ink")}>
-          Zulu Fund
-        </span>
-        <span className={cn("block text-[11px] font-medium", onHero ? "text-teal-100/75" : "text-zf-faint")}>
-          Lending operations · by Zulu Tech PLC
-        </span>
+      <span className={cn("text-[17px] font-semibold tracking-tight", onHero ? "text-white" : "text-zf-ink")}>
+        Zulu Fund
       </span>
     </Link>
   );
@@ -211,7 +210,7 @@ function SidebarContent({
             <p className="px-2 pb-1 text-[10px] font-semibold uppercase tracking-[0.1em] text-zf-faint">{group.title}</p>
             <ul className="space-y-0.5">
               {group.items.map((item) => {
-                const active = isActive(pathname, item.href);
+                const active = isSidebarActive(pathname, item.href);
                 const badge = item.href === "/notifications" && unread > 0 ? unread : null;
                 return (
                   <li key={item.href}>
@@ -269,10 +268,12 @@ export default function Nav({ children }: { children: React.ReactNode }) {
   const [publicMenuOpen, setPublicMenuOpen] = useState(false);
   const { notifications, user } = useStore();
   const unread = notifications.filter((n) => !n.read).length;
+  if (isAuthRoute(pathname)) {
+    return <div className="mkt-light min-h-dvh bg-[#f4f7f6]">{children}</div>;
+  }
   const isPublic =
     PUBLIC_LINKS.some((l) => l.href === pathname) ||
     pathname === "/" ||
-    pathname === "/login" ||
     pathname === "/help" ||
     pathname === "/pilot";
 
@@ -285,18 +286,22 @@ export default function Nav({ children }: { children: React.ReactNode }) {
       pathname === "/how-it-works" ||
       pathname === "/contact" ||
       pathname === "/pilot";
+    // Light-hero marketing pages keep the light scheme but get the solid sticky header.
+    const darkHero = mktWash && pathname !== "/features";
     return (
-      <>
+      <div className={mktWash ? "mkt-light" : undefined}>
       <header
         className={cn(
           "z-40 border-b",
-          mktWash
+          darkHero
             ? "absolute inset-x-0 top-0 border-white/15 bg-transparent"
-            : "sticky top-0 border-zf-border bg-zf-surface/95 backdrop-blur-md",
+            : mktWash
+              ? "sticky top-0 border-slate-200 bg-white/95 backdrop-blur-md"
+              : "sticky top-0 border-zf-border bg-zf-surface/95 backdrop-blur-md",
         )}
       >
-        <div className="mx-auto flex max-w-6xl items-center gap-4 px-4 py-3 sm:px-6">
-          <Logo onHero={mktWash} />
+        <div className="mx-auto flex max-w-[1240px] items-center gap-4 px-4 py-3 sm:px-6 lg:px-8">
+          <Logo onHero={darkHero} />
           <nav aria-label="About Zulu Fund" className="ml-2 hidden items-center gap-0.5 lg:flex">
             {PUBLIC_LINKS.filter((l) => l.href !== "/").map((l) => {
               const active = isActive(pathname, l.href);
@@ -307,7 +312,7 @@ export default function Nav({ children }: { children: React.ReactNode }) {
                   aria-current={active ? "page" : undefined}
                   className={cn(
                     "rounded-zf px-3 py-2 text-sm font-medium transition",
-                    mktWash
+                    darkHero
                       ? active
                         ? "bg-white/15 text-white"
                         : "text-white/90 hover:bg-white/10 hover:text-white"
@@ -323,7 +328,7 @@ export default function Nav({ children }: { children: React.ReactNode }) {
           </nav>
           <div className="ml-auto flex items-center gap-2">
             {!mktWash ? <ThemeToggle compact /> : null}
-            {mktWash ? (
+            {darkHero ? (
               <>
                 <Link
                   href={user ? "/dashboard" : "/login"}
@@ -344,7 +349,7 @@ export default function Nav({ children }: { children: React.ReactNode }) {
               type="button"
               className={cn(
                 "rounded-zf border p-2 lg:hidden",
-                mktWash ? "border-white/35 text-white" : "border-zf-border-strong text-zf-ink",
+                darkHero ? "border-white/35 text-white" : "border-zf-border-strong text-zf-ink",
               )}
               aria-expanded={publicMenuOpen}
               aria-label={publicMenuOpen ? "Close menu" : "Open menu"}
@@ -355,7 +360,7 @@ export default function Nav({ children }: { children: React.ReactNode }) {
           </div>
         </div>
         {publicMenuOpen && (
-          <div className={cn("border-t px-4 py-3 lg:hidden", mktWash ? "border-white/15 bg-[#062e2a]/95" : "border-zf-border bg-zf-surface")}>
+          <div className={cn("border-t px-4 py-3 lg:hidden", darkHero ? "border-white/15 bg-[#062e2a]/95" : "border-zf-border bg-zf-surface")}>
             <nav aria-label="About Zulu Fund (mobile)" className="flex flex-col gap-1">
               {PUBLIC_LINKS.filter((l) => l.href !== "/").map((l) => (
                 <Link
@@ -364,7 +369,7 @@ export default function Nav({ children }: { children: React.ReactNode }) {
                   onClick={() => setPublicMenuOpen(false)}
                   className={cn(
                     "rounded-zf px-3 py-2 text-sm font-medium",
-                    mktWash
+                    darkHero
                       ? isActive(pathname, l.href) ? "bg-white/15 text-white" : "text-teal-50"
                       : isActive(pathname, l.href) ? "bg-zf-action-soft text-zf-action-soft-ink" : "text-zf-ink",
                   )}
@@ -375,7 +380,7 @@ export default function Nav({ children }: { children: React.ReactNode }) {
               <Link
                 href={user ? ROLE_HOME[user.role] : "/login"}
                 onClick={() => setPublicMenuOpen(false)}
-                className={cn("rounded-zf px-3 py-2 text-sm font-semibold sm:hidden", mktWash ? "text-white" : "text-zf-action")}
+                className={cn("rounded-zf px-3 py-2 text-sm font-semibold sm:hidden", darkHero ? "text-white" : "text-zf-action")}
               >
                 {user ? "Open MVP →" : "Sign in →"}
               </Link>
@@ -386,8 +391,8 @@ export default function Nav({ children }: { children: React.ReactNode }) {
       <main className={mktWash ? "w-full flex-1" : "mx-auto w-full max-w-6xl flex-1 px-4 py-10 sm:px-6"}>
         <AuthGate>{children}</AuthGate>
       </main>
-      <Footer />
-      </>
+      <Footer variant="site" />
+      </div>
     );
   }
 
@@ -478,16 +483,65 @@ export default function Nav({ children }: { children: React.ReactNode }) {
   );
 }
 
-function Footer() {
+function Footer({ variant = "app" }: { variant?: "site" | "app" }) {
+  const powered = (
+    <a
+      href="https://zulu-tech.com"
+      className="font-semibold text-zf-action hover:underline"
+    >
+      Powered by Zulu Tech
+    </a>
+  );
+
+  if (variant === "app") {
+    return (
+      <footer className="border-t border-zf-border bg-zf-surface">
+        <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-4 text-xs leading-relaxed text-zf-faint sm:flex-row sm:items-center sm:justify-between sm:px-6">
+          <p>
+            <strong className="text-zf-ink">Zulu Fund</strong>
+          </p>
+          {powered}
+        </div>
+      </footer>
+    );
+  }
+
   return (
     <footer className="border-t border-zf-border bg-zf-surface">
-      <div className="mx-auto max-w-7xl px-4 py-4 text-xs leading-relaxed text-zf-faint sm:px-6">
-        <p>
-          <strong className="text-zf-ink">Zulu Fund</strong> by Zulu Tech PLC — MVP.
-          All people, amounts, properties and payments are fictional MVP seed data. No real
-          lending decision is made here. The currency toggle uses an MVP rate of
-          1 USD = 162 ETB, not a live rate.
-        </p>
+      <div className="mx-auto grid max-w-[1240px] gap-10 px-4 py-12 sm:px-6 lg:px-8 md:grid-cols-[minmax(0,1.3fr)_repeat(2,minmax(0,0.7fr))] md:gap-8">
+        <div>
+          <p className="text-base font-semibold text-zf-ink">Zulu Fund</p>
+          <p className="mt-3 max-w-sm text-sm leading-relaxed text-zf-muted">
+            Lending operations for project finance, working capital and SME lease. One file from the application through appraisal, decision and early warning.
+          </p>
+          <p className="mt-4 text-sm">{powered}</p>
+        </div>
+        <nav aria-label="Footer">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-zf-faint">Product</p>
+          <ul className="mt-2 space-y-0.5 text-sm">
+            {PUBLIC_LINKS.filter((l) => l.href !== "/").map((l) => (
+              <li key={l.href}>
+                <Link href={l.href} className="inline-block py-1.5 text-zf-muted hover:text-zf-ink">
+                  {l.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+        <nav aria-label="Account">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-zf-faint">Account</p>
+          <ul className="mt-2 space-y-0.5 text-sm">
+            <li>
+              <Link href="/login" className="inline-block py-1.5 text-zf-muted hover:text-zf-ink">Sign in</Link>
+            </li>
+            <li>
+              <Link href="/signup" className="inline-block py-1.5 text-zf-muted hover:text-zf-ink">Create account</Link>
+            </li>
+            <li>
+              <Link href="/help" className="inline-block py-1.5 text-zf-muted hover:text-zf-ink">Help</Link>
+            </li>
+          </ul>
+        </nav>
       </div>
     </footer>
   );

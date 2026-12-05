@@ -47,7 +47,7 @@ export default function ComparablesPage() {
                   {staleRow ? (
                     <span className="rounded-full bg-zf-warn-soft px-2.5 py-0.5 text-xs font-semibold text-zf-warn-ink">Stale — over 6 months old</span>
                   ) : (
-                    <span className="rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-semibold text-green-800">Current</span>
+                    <span className="rounded-full bg-zf-ok-soft px-2.5 py-0.5 text-xs font-semibold text-zf-ok-ink">Current</span>
                   )}
                 </td>
               </tr>

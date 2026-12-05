@@ -165,15 +165,13 @@ export default function AppraisalsPage() {
                 href={`/appraisals/${a.id}`}
                 className="block rounded-zf border border-zf-border bg-zf-surface p-3 shadow-zf transition duration-150 hover:border-zf-action/40 hover:bg-zf-action-soft/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zf-action"
               >
-                <div className="flex items-start justify-between gap-2">
-                  <span className="min-w-0">
-                    <span className="block truncate text-[13px] font-semibold text-zf-ink">
-                      {app?.applicantName ?? a.applicationId}
-                    </span>
-                    <span className="mt-0.5 block truncate text-[11px] text-zf-muted">{a.id} · {a.location}</span>
+                <div className="flex flex-wrap items-start justify-between gap-x-2 gap-y-1">
+                  <span className="min-w-0 truncate text-[13px] font-semibold text-zf-ink">
+                    {app?.applicantName ?? a.applicationId}
                   </span>
                   <StatusBadge status={a.status} />
                 </div>
+                <span className="mt-0.5 block truncate text-[11px] text-zf-muted">{a.id} · {a.location}</span>
                 <p className="zf-num mt-2 text-[13px] font-semibold text-zf-ink">{formatMoney(a.estimatedValue)}</p>
                 <p className="mt-1 text-[11px] text-zf-muted">
                   {a.confidence} confidence · {a.valuationDate}
