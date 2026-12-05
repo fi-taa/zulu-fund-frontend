@@ -53,9 +53,11 @@ jobs:
             --platform managed \
             --allow-unauthenticated \
             --port 8080 \
+            --memory 1Gi \
+            --cpu 1 \
             --max 1 \
             --service-account "$GCP_RUNTIME_SERVICE_ACCOUNT" \
-            --set-env-vars "ZULU_FUND_DB=:memory:,ZULU_FUND_REQUIRE_AUTH=0,ZULU_FUND_FRONTEND_ORIGIN=https://fund.zulu-tech.com" \
+            --set-env-vars "ZULU_FUND_DB=:memory:,ZULU_FUND_REQUIRE_AUTH=0,ZULU_FUND_FRONTEND_ORIGIN=https://fund.zulu-tech.com,ZULU_FUND_SCALE_SEED=3000" \
             --set-secrets "ZULU_FUND_AUTH_SECRET=zulu-fund-auth-secret:latest" \
             --quiet
 
@@ -75,5 +77,7 @@ jobs:
             --platform managed \
             --allow-unauthenticated \
             --port 8080 \
+            --memory 1Gi \
+            --cpu 1 \
             --service-account "$GCP_RUNTIME_SERVICE_ACCOUNT" \
             --quiet

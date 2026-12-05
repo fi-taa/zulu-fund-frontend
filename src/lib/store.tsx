@@ -176,7 +176,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setLoans(lns);
       setApiError(null);
       setActionError(null);
-      saveDemoCache(localStorage, { applications: apps, appraisals: aprs, loans: lns });
+      // Skip localStorage when the book is huge — quota blows up around ~thousands of rows.
+      if (apps.length <= 200) {
+        saveDemoCache(localStorage, { applications: apps, appraisals: aprs, loans: lns });
+      }
     } catch (e) {
       setApiError(e instanceof Error ? `${e.message} — showing local MVP seed data` : "Zulu Fund server unavailable — showing MVP seed data");
       // Fallback: localStorage cache (v2, or a v1 cache migrated in place
