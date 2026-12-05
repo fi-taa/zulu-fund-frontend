@@ -22,7 +22,7 @@ export default function TourChooser() {
   if (phase !== "chooser" || options.length === 0) return null;
 
   return (
-    <div className="fixed inset-0 z-[60] flex overflow-y-auto bg-zf-ink/50 p-4 backdrop-blur-[2px]">
+    <div className="fixed inset-0 z-[100] flex overflow-y-auto bg-[rgba(12,20,18,0.5)] p-4 backdrop-blur-[2px]">
       <div
         ref={panelRef}
         role="dialog"

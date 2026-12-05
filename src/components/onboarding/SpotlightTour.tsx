@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -19,31 +19,62 @@ interface TipPos {
   left: number;
 }
 
+const VIEW_PAD = 12;
+const GAP = 12;
+
+/** Viewport-clipped rect of the target, so a target taller than the screen still gets a visible ring. */
+function visibleSpot(r: DOMRect): Spot {
+  const top = Math.max(r.top, VIEW_PAD);
+  const left = Math.max(r.left, VIEW_PAD);
+  const bottom = Math.min(r.bottom, window.innerHeight - VIEW_PAD);
+  const right = Math.min(r.right, window.innerWidth - VIEW_PAD);
+  return { top, left, width: Math.max(0, right - left), height: Math.max(0, bottom - top) };
+}
+
+/**
+ * Put the card beside the target without covering it: try the step's preferred side, then the
+ * others, and fall back to the bottom-right corner when the target fills the screen.
+ */
 function placeTip(spot: Spot, position: TourPosition, tipW: number, tipH: number): TipPos {
-  const gap = 12;
   const vw = window.innerWidth;
   const vh = window.innerHeight;
-  let top = spot.top;
-  let left = spot.left;
+  const clampTop = (t: number) => Math.min(Math.max(VIEW_PAD, t), vh - tipH - VIEW_PAD);
+  const clampLeft = (l: number) => Math.min(Math.max(VIEW_PAD, l), vw - tipW - VIEW_PAD);
 
-  if (position === "right") {
-    top = spot.top;
-    left = spot.left + spot.width + gap;
-  } else if (position === "left") {
-    top = spot.top;
-    left = spot.left - tipW - gap;
-  } else if (position === "top") {
-    top = spot.top - tipH - gap;
-    left = spot.left + spot.width / 2 - tipW / 2;
-  } else {
-    top = spot.top + spot.height + gap;
-    left = spot.left + spot.width / 2 - tipW / 2;
-  }
-
-  return {
-    top: Math.min(Math.max(12, top), vh - tipH - 12),
-    left: Math.min(Math.max(12, left), vw - tipW - 12),
+  const fits: Record<TourPosition, () => TipPos | null> = {
+    bottom: () =>
+      spot.top + spot.height + GAP + tipH <= vh - VIEW_PAD
+        ? { top: spot.top + spot.height + GAP, left: clampLeft(spot.left + spot.width / 2 - tipW / 2) }
+        : null,
+    top: () =>
+      spot.top - GAP - tipH >= VIEW_PAD
+        ? { top: spot.top - GAP - tipH, left: clampLeft(spot.left + spot.width / 2 - tipW / 2) }
+        : null,
+    right: () =>
+      spot.left + spot.width + GAP + tipW <= vw - VIEW_PAD
+        ? { top: clampTop(spot.top), left: spot.left + spot.width + GAP }
+        : null,
+    left: () =>
+      spot.left - GAP - tipW >= VIEW_PAD ? { top: clampTop(spot.top), left: spot.left - GAP - tipW } : null,
   };
+
+  const order: TourPosition[] = [position, "bottom", "right", "top", "left"];
+  for (const side of order) {
+    const pos = fits[side]();
+    if (pos) return pos;
+  }
+  return { top: vh - tipH - VIEW_PAD * 2, left: vw - tipW - VIEW_PAD * 2 };
+}
+
+/** First match that is actually on screen (the desktop sidebar copy is display:none on phones). */
+function findTarget(selector: string): HTMLElement | null {
+  for (const node of document.querySelectorAll(selector)) {
+    if (node instanceof HTMLElement) {
+      const r = node.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) return node;
+    }
+  }
+  return null;
 }
 
 export default function SpotlightTour() {
@@ -52,6 +83,7 @@ export default function SpotlightTour() {
   const pathname = usePathname();
   const [spot, setSpot] = useState<Spot | null>(null);
   const [tip, setTip] = useState<TipPos>({ top: 80, left: 80 });
+  const tipRef = useRef<HTMLDivElement>(null);
 
   const active = phase === "tour";
   const current = steps[step];
@@ -83,53 +115,61 @@ export default function SpotlightTour() {
   useLayoutEffect(() => {
     if (!active || !current) {
       setSpot(null);
-      document.querySelectorAll(".zf-tour-highlight").forEach((el) => el.classList.remove("zf-tour-highlight"));
       return;
     }
 
-    const el = document.querySelector(current.target);
-    document.querySelectorAll(".zf-tour-highlight").forEach((n) => n.classList.remove("zf-tour-highlight"));
-
-    if (el instanceof HTMLElement) {
-      el.classList.add("zf-tour-highlight");
-      el.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" });
-      const r = el.getBoundingClientRect();
-      const nextSpot = { top: r.top, left: r.left, width: r.width, height: r.height };
-      setSpot(nextSpot);
-      setTip(placeTip(nextSpot, current.position, 360, 220));
-    } else {
-      setSpot(null);
-      setTip({
-        top: Math.max(80, window.innerHeight / 2 - 110),
-        left: Math.max(16, window.innerWidth / 2 - 180),
-      });
+    function tipSize() {
+      const r = tipRef.current?.getBoundingClientRect();
+      return { w: r?.width || 360, h: r?.height || 220 };
     }
 
-    function onResize() {
-      const target = document.querySelector(current.target);
-      if (!(target instanceof HTMLElement)) return;
-      const r = target.getBoundingClientRect();
-      const s = { top: r.top, left: r.left, width: r.width, height: r.height };
+    function measure() {
+      const target = findTarget(current.target);
+      const { w, h } = tipSize();
+      if (!target) {
+        setSpot(null);
+        setTip({
+          top: Math.max(80, window.innerHeight / 2 - h / 2),
+          left: Math.max(16, window.innerWidth / 2 - w / 2),
+        });
+        return;
+      }
+      const s = visibleSpot(target.getBoundingClientRect());
       setSpot(s);
-      setTip(placeTip(s, current.position, 360, 220));
+      setTip(placeTip(s, current.position, w, h));
     }
-    window.addEventListener("resize", onResize);
-    window.addEventListener("scroll", onResize, true);
+
+    const el = findTarget(current.target);
+    if (el) el.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" });
+    measure();
+    // Re-measure once the card has rendered at its real size and any smooth scroll has settled.
+    const raf = requestAnimationFrame(measure);
+    const settle = window.setTimeout(measure, 400);
+
+    window.addEventListener("resize", measure);
+    window.addEventListener("scroll", measure, true);
     return () => {
-      window.removeEventListener("resize", onResize);
-      window.removeEventListener("scroll", onResize, true);
-      document.querySelectorAll(".zf-tour-highlight").forEach((n) => n.classList.remove("zf-tour-highlight"));
+      cancelAnimationFrame(raf);
+      window.clearTimeout(settle);
+      window.removeEventListener("resize", measure);
+      window.removeEventListener("scroll", measure, true);
     };
   }, [active, current, step, pathname]);
 
   if (!active || !current) return null;
 
   return (
-    <div className="fixed inset-0 z-[60]" aria-live="polite">
-      <div className="absolute inset-0 bg-zf-ink/55" onClick={skip} aria-hidden />
+    // z-[100]: above the sticky header, sidebar and mobile drawer. The target is never lifted
+    // above this layer; it shows through the transparent hole the ring's box-shadow leaves.
+    <div className="fixed inset-0 z-[100]" aria-live="polite">
+      <div
+        className={`absolute inset-0 ${spot ? "" : "bg-[rgba(12,20,18,0.55)]"}`}
+        onClick={skip}
+        aria-hidden
+      />
       {spot ? (
         <div
-          className="pointer-events-none absolute rounded-zf ring-2 ring-zf-action ring-offset-2 ring-offset-transparent"
+          className="pointer-events-none absolute rounded-zf outline outline-2 outline-zf-action"
           style={{
             top: spot.top - 4,
             left: spot.left - 4,
@@ -142,6 +182,7 @@ export default function SpotlightTour() {
       ) : null}
 
       <div
+        ref={tipRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="zf-tour-step-title"

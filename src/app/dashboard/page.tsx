@@ -47,29 +47,29 @@ const BANDS: {
     id: "critical",
     label: "Critical",
     question: "Name the next action on Red loans",
-    tint: "bg-zf-danger-soft/40",
-    head: "border-zf-danger/40 text-zf-danger-ink",
+    tint: "bg-[color-mix(in_srgb,var(--zf-danger-soft)_45%,var(--zf-surface))]",
+    head: "text-zf-danger-ink",
   },
   {
     id: "decide",
     label: "Decide",
     question: "Appraisal Done · docs complete — commit",
-    tint: "bg-zf-action-soft/35",
-    head: "border-zf-action/35 text-zf-action-soft-ink",
+    tint: "bg-[color-mix(in_srgb,var(--zf-action-soft)_40%,var(--zf-surface))]",
+    head: "text-zf-action-soft-ink",
   },
   {
     id: "blocked",
     label: "Blocked",
     question: "Missing evidence holding the file",
-    tint: "bg-zf-warn-soft/50",
-    head: "border-zf-warn/35 text-zf-warn-ink",
+    tint: "bg-[color-mix(in_srgb,var(--zf-warn-soft)_50%,var(--zf-surface))]",
+    head: "text-zf-warn-ink",
   },
   {
     id: "appraise",
     label: "Appraise",
     question: "Valuation still open",
     tint: "bg-zf-raised",
-    head: "border-zf-border-strong text-zf-ink",
+    head: "text-zf-ink",
   },
 ];
 
@@ -318,7 +318,7 @@ function Heartbeat({
   items: { label: string; value: string; tone?: string; onClick?: () => void }[];
 }) {
   return (
-    <div className="flex flex-wrap items-center gap-x-1 gap-y-1 border-y border-zf-border bg-zf-surface/80 px-1 py-1.5 text-[13px]">
+    <div className="flex flex-wrap items-center gap-x-1 gap-y-1 border-y border-zf-border px-1 py-1.5 text-[13px]">
       {items.map((item, i) => (
         <span key={item.label} className="contents">
           {i > 0 ? <span className="px-1.5 text-zf-border-strong" aria-hidden>·</span> : null}
@@ -508,7 +508,7 @@ export default function Dashboard() {
           <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_17.5rem] lg:items-start">
             <div
               data-tour="desk"
-              className="max-h-[min(640px,70vh)] overflow-y-auto overscroll-contain border border-zf-border bg-zf-surface"
+              className="overflow-hidden border border-zf-border bg-zf-surface"
             >
               {totalOpen === 0 ? (
                 <div className="flex h-[220px] flex-col items-center justify-center px-4 text-center">
@@ -527,9 +527,9 @@ export default function Dashboard() {
                   const visible = allInBand.slice(0, BAND_CAP);
                   const more = allInBand.length - visible.length;
                   return (
-                    <section key={band.id} aria-label={band.label}>
+                    <section key={band.id} aria-label={band.label} className="border-t border-zf-border first:border-t-0">
                       <header
-                        className={`sticky top-0 z-[1] flex flex-wrap items-baseline justify-between gap-2 border-b border-t px-3 py-2 backdrop-blur-sm ${band.tint} ${band.head}`}
+                        className={`flex flex-wrap items-baseline justify-between gap-2 border-b border-zf-border px-3 py-2 ${band.tint} ${band.head}`}
                       >
                         <div>
                           <h2 className="text-[12px] font-semibold uppercase tracking-[0.06em]">
@@ -541,8 +541,8 @@ export default function Dashboard() {
                       </header>
                       <ul>
                         {visible.map((row) => (
-                          <li key={row.id} className="border-b border-zf-border last:border-0">
-                            <div className="flex items-center gap-2 px-3 py-2.5 transition-colors hover:bg-zf-raised/80">
+                          <li key={row.id} className="border-t border-zf-border first:border-t-0">
+                            <div className="flex items-center gap-2 px-3 py-2.5 transition-colors hover:bg-zf-raised">
                               <Link href={row.href} className="min-w-0 flex-1 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zf-action">
                                 <span className="flex flex-wrap items-baseline gap-x-2">
                                   <span className="truncate text-[14px] font-semibold text-zf-ink">{row.title}</span>
@@ -567,7 +567,7 @@ export default function Dashboard() {
                         ))}
                       </ul>
                       {more > 0 ? (
-                        <p className="border-b border-zf-border bg-zf-raised/50 px-3 py-2 text-center text-[12px] text-zf-muted">
+                        <p className="border-t border-zf-border bg-zf-raised px-3 py-2 text-center text-[12px] text-zf-muted">
                           +{compactCount(more)} more in {band.label.toLowerCase()} ·{" "}
                           <button
                             type="button"

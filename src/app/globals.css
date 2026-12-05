@@ -222,12 +222,6 @@ html[data-theme="dark"] {
   }
 }
 
-.zf-tour-highlight {
-  position: relative;
-  z-index: 61 !important;
-  border-radius: var(--zf-radius);
-}
-
 /* After utilities: teal/opacity borders read as white hairlines on dark surfaces */
 html[data-theme="dark"] .border-zf-action\/25,
 html[data-theme="dark"] .border-zf-action\/30,

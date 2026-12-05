@@ -44,6 +44,9 @@ const config: Config = {
         },
         brand: { DEFAULT: "#0f766e", dark: "#0b4f4a", light: "#e6f2ef" },
       },
+      // Fallback for any `border` whose color class is not generated (e.g. `border-zf-danger/40`:
+      // CSS-var colors take no opacity modifier). Tailwind's gray-200 default reads as a white hairline in dark mode.
+      borderColor: { DEFAULT: "var(--zf-border)" },
       fontFamily: {
         sans: ["var(--font-source-sans)", "system-ui", "sans-serif"],
         display: ["var(--font-source-serif)", "Georgia", "serif"],

@@ -426,7 +426,7 @@ export default function Nav({ children }: { children: React.ReactNode }) {
           </button>
           <nav aria-label="Breadcrumb" className="min-w-0 flex-1 truncate text-sm">
             {crumbs.map((c, i) => (
-              <span key={c.href} className="whitespace-nowrap">
+              <span key={`${i}-${c.href}`} className="whitespace-nowrap">
                 {i > 0 && <span className="mx-1.5 text-zf-border-strong" aria-hidden="true">/</span>}
                 {i === crumbs.length - 1 ? (
                   <span className="font-semibold text-zf-ink" aria-current="page">{c.label}</span>
