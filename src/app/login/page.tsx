@@ -4,6 +4,7 @@ import { FormEvent, Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { fetchAuthProviders, loginWithPassword, type AuthProviderInfo } from "@/lib/auth";
+import { canAccessPath, ROLE_HOME } from "@/lib/roles";
 import { useStore } from "@/lib/store";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -12,8 +13,8 @@ import { Label } from "@/components/ui/label";
 function LoginForm() {
   const router = useRouter();
   const params = useSearchParams();
-  const next = params.get("next") || "/dashboard";
-  const { setSession } = useStore();
+  const nextParam = params.get("next");
+  const { setSession, refresh } = useStore();
   const [email, setEmail] = useState("officer.demo@zulufund.et");
   const [password, setPassword] = useState("demo-pass");
   const [error, setError] = useState<string | null>(null);
@@ -33,7 +34,13 @@ function LoginForm() {
     try {
       const result = await loginWithPassword(email.trim(), password);
       setSession(result.user);
-      router.replace(next.startsWith("/") ? next : "/dashboard");
+      await refresh();
+      const home = ROLE_HOME[result.user.role];
+      const dest =
+        nextParam && nextParam.startsWith("/") && canAccessPath(result.user.role, nextParam)
+          ? nextParam
+          : home;
+      router.replace(dest);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Sign-in failed");
     } finally {

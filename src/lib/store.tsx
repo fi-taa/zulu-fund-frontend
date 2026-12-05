@@ -171,14 +171,19 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           setBookedDisbursedEtb(s.totalDisbursedBookedEtb);
         }),
       ]);
-      setApplications(apps);
+      const me = getStoredUser();
+      const scopedApps =
+        me?.role === "Borrower" ? apps.filter((a) => a.applicantName === me.name) : apps;
+      const scopedLoans =
+        me?.role === "Borrower" ? lns.filter((l) => l.borrowerName === me.name) : lns;
+      setApplications(scopedApps);
       setAppraisals(aprs);
-      setLoans(lns);
+      setLoans(scopedLoans);
       setApiError(null);
       setActionError(null);
       // Skip localStorage when the book is huge — quota blows up around ~thousands of rows.
-      if (apps.length <= 200) {
-        saveDemoCache(localStorage, { applications: apps, appraisals: aprs, loans: lns });
+      if (scopedApps.length <= 200) {
+        saveDemoCache(localStorage, { applications: scopedApps, appraisals: aprs, loans: scopedLoans });
       }
     } catch (e) {
       setApiError(e instanceof Error ? `${e.message} — showing local MVP seed data` : "Zulu Fund server unavailable — showing MVP seed data");
@@ -186,9 +191,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       // — see src/lib/cache-migration.ts), else the seeded demo data.
       const cached = loadDemoCache(localStorage);
       if (cached) {
-        setApplications(cached.applications ?? DEMO_APPLICATIONS);
+        const me = getStoredUser();
+        let apps = cached.applications ?? DEMO_APPLICATIONS;
+        let lns = cached.loans ?? DEMO_LOANS;
+        if (me?.role === "Borrower") {
+          apps = apps.filter((a) => a.applicantName === me.name);
+          lns = lns.filter((l) => l.borrowerName === me.name);
+        }
+        setApplications(apps);
         setAppraisals(cached.appraisals ?? DEMO_APPRAISALS);
-        setLoans(cached.loans ?? DEMO_LOANS);
+        setLoans(lns);
       }
     } finally {
       setLoaded(true);

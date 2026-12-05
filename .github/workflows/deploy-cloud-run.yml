@@ -58,7 +58,7 @@ jobs:
             --max 1 \
             --timeout 300 \
             --service-account "$GCP_RUNTIME_SERVICE_ACCOUNT" \
-            --set-env-vars "ZULU_FUND_DB=:memory:,ZULU_FUND_REQUIRE_AUTH=0,ZULU_FUND_FRONTEND_ORIGIN=https://fund.zulu-tech.com,ZULU_FUND_SCALE_SEED=12000" \
+            --set-env-vars "ZULU_FUND_DB=:memory:,ZULU_FUND_REQUIRE_AUTH=1,ZULU_FUND_FRONTEND_ORIGIN=https://fund.zulu-tech.com,ZULU_FUND_SCALE_SEED=12000" \
             --set-secrets "ZULU_FUND_AUTH_SECRET=zulu-fund-auth-secret:latest" \
             --quiet
 

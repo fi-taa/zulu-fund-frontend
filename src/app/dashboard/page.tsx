@@ -3,38 +3,75 @@
 import { useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { useStore } from "@/lib/store";
 import StatusBadge from "@/components/StatusBadge";
 import DistributionBars from "@/components/DistributionBars";
 import LoadingSkeleton from "@/components/LoadingSkeleton";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { financedPrincipal, ltv } from "@/lib/loan-math";
 import type { Application, Appraisal, Loan } from "@/lib/types";
 
-type DeskKind = "decide" | "docs" | "appraise" | "watch";
+/**
+ * Credit-desk triage — inspired by Meridian OS (deal-first),
+ * JJAM severity ladders, Orbit command-center heartbeat, Incursa dense queues.
+ * Not a KPI-card wall.
+ */
 
-interface DeskItem {
+type Surface = "work" | "book";
+type BandId = "critical" | "decide" | "blocked" | "appraise";
+
+interface TriageRow {
   id: string;
-  kind: DeskKind;
-  priority: number;
+  band: BandId;
   title: string;
-  meta: string;
+  fileId: string;
+  reason: string;
   href: string;
+  actionLabel: string;
   badge?: string;
+  amount?: number;
+  waitDays?: number;
 }
 
-const KIND_DOT: Record<DeskKind, string> = {
-  decide: "bg-zf-action",
-  docs: "bg-zf-warn",
-  appraise: "bg-zf-border-strong",
-  watch: "bg-zf-danger",
-};
+const BAND_CAP = 14;
 
-const KIND_LABEL: Record<DeskKind, string> = {
-  decide: "Decide",
-  docs: "Docs",
-  appraise: "Appraise",
-  watch: "Watch",
-};
+const BANDS: {
+  id: BandId;
+  label: string;
+  question: string;
+  tint: string;
+  head: string;
+}[] = [
+  {
+    id: "critical",
+    label: "Critical",
+    question: "Name the next action on Red loans",
+    tint: "bg-zf-danger-soft/40",
+    head: "border-zf-danger/40 text-zf-danger-ink",
+  },
+  {
+    id: "decide",
+    label: "Decide",
+    question: "Appraisal Done · docs complete — commit",
+    tint: "bg-zf-action-soft/35",
+    head: "border-zf-action/35 text-zf-action-soft-ink",
+  },
+  {
+    id: "blocked",
+    label: "Blocked",
+    question: "Missing evidence holding the file",
+    tint: "bg-zf-warn-soft/50",
+    head: "border-zf-warn/35 text-zf-warn-ink",
+  },
+  {
+    id: "appraise",
+    label: "Appraise",
+    question: "Valuation still open",
+    tint: "bg-zf-raised",
+    head: "border-zf-border-strong text-zf-ink",
+  },
+];
 
 function latestNextAction(notes: { nextAction: string }[]): string | null {
   const note = notes[notes.length - 1];
@@ -47,114 +84,287 @@ function daysWaiting(iso: string): number {
   return Math.max(0, Math.floor((Date.now() - start) / 86_400_000));
 }
 
+function compactCount(n: number): string {
+  if (n < 1000) return String(n);
+  if (n < 10_000) return `${(n / 1000).toFixed(1).replace(/\.0$/, "")}k`;
+  return `${Math.round(n / 1000)}k`;
+}
+
+interface DeskModel {
+  rows: TriageRow[];
+  counts: Record<BandId, number>;
+  waiting: number;
+  ready: number;
+  missingDocs: number;
+  appraisalsPending: number;
+  atRisk: number;
+  overdueWatch: number;
+  amberWatch: number;
+  missedCount: number;
+  missedAmount: number;
+  dueCount: number;
+  dueAmount: number;
+  monthlyInflow: number;
+  portfolio: number;
+  avgLtv: number;
+  statusCounts: Record<string, number>;
+  watchPrincipal: Record<"Green" | "Amber" | "Red", { count: number; principal: number }>;
+  oldestWaitingDays: number;
+  focus: TriageRow | null;
+}
+
 function buildDesk(
   applications: Application[],
   appraisals: Appraisal[],
   loans: Loan[],
-): DeskItem[] {
-  // ponytail: budget per lane so 12k books don't build 12k desk rows; counts use filters below
-  const items: DeskItem[] = [];
-  let watchBudget = 60;
-  let decideBudget = 40;
-  let docsBudget = 40;
-  let apBudget = 40;
+): DeskModel {
+  const statusCounts: Record<string, number> = {
+    New: 0,
+    "Missing docs": 0,
+    "Ready to decide": 0,
+    Decided: 0,
+  };
+  const rows: TriageRow[] = [];
+  const counts: Record<BandId, number> = {
+    critical: 0,
+    decide: 0,
+    blocked: 0,
+    appraise: 0,
+  };
 
-  for (const loan of loans) {
-    if (loan.watchlist === "Green") continue;
-    if (watchBudget-- <= 0) continue;
-    const action = latestNextAction(loan.notes) ?? loan.watchReasons[0] ?? "Name the next action";
-    items.push({
-      id: `watch-${loan.id}`,
-      kind: "watch",
-      priority: loan.watchlist === "Red" ? 0 : 2,
-      title: `${loan.borrowerName} · ${loan.id}`,
-      meta: action,
-      href: `/loans/${loan.id}`,
-      badge: loan.watchlist,
-    });
-  }
+  let waiting = 0;
+  let ready = 0;
+  let missingDocs = 0;
+  let ltvSum = 0;
+  let oldestWaitingDays = 0;
 
-  for (const app of applications) {
-    if (app.status === "Ready to decide") {
-      if (decideBudget-- <= 0) continue;
-      items.push({
-        id: `decide-${app.id}`,
-        kind: "decide",
-        priority: 1,
-        title: `${app.applicantName} · ${app.id}`,
-        meta: latestNextAction(app.notes) ?? "Appraisal Done · docs complete",
-        href: `/applications/${app.id}`,
-        badge: app.status,
+  for (const a of applications) {
+    statusCounts[a.status] = (statusCounts[a.status] ?? 0) + 1;
+    ltvSum += ltv(financedPrincipal(a.requestedAmount, a.downPayment), a.propertyValue);
+    if (a.status === "Decided") continue;
+    waiting += 1;
+    const wait = daysWaiting(a.createdAt);
+    if (wait > oldestWaitingDays) oldestWaitingDays = wait;
+
+    if (a.status === "Ready to decide") {
+      ready += 1;
+      counts.decide += 1;
+      rows.push({
+        id: `decide-${a.id}`,
+        band: "decide",
+        title: a.applicantName,
+        fileId: a.id,
+        reason: latestNextAction(a.notes) ?? `Ready · ${wait}d in queue`,
+        href: `/applications/${a.id}`,
+        actionLabel: "Decide",
+        badge: a.status,
+        amount: a.requestedAmount,
+        waitDays: wait,
       });
-    } else if (app.status === "Missing docs" || app.status === "New") {
-      if (docsBudget-- <= 0) continue;
-      const missing = app.documents.filter((d) => d.required && !d.complete).length;
-      items.push({
-        id: `docs-${app.id}`,
-        kind: "docs",
-        priority: 4 + daysWaiting(app.createdAt) * 0.01,
-        title: `${app.applicantName} · ${app.id}`,
-        meta:
-          latestNextAction(app.notes) ??
-          (missing > 0 ? `${missing} required document${missing === 1 ? "" : "s"} open` : app.status),
-        href: `/applications/${app.id}`,
-        badge: app.status,
+    } else if (a.status === "Missing docs" || a.status === "New") {
+      if (a.status === "Missing docs") missingDocs += 1;
+      const gaps = a.documents.filter((d) => d.required && !d.complete).length;
+      counts.blocked += 1;
+      rows.push({
+        id: `docs-${a.id}`,
+        band: "blocked",
+        title: a.applicantName,
+        fileId: a.id,
+        reason:
+          latestNextAction(a.notes) ??
+          (gaps > 0 ? `${gaps} required docs open · ${wait}d` : `${a.status} · ${wait}d`),
+        href: `/applications/${a.id}`,
+        actionLabel: "Chase",
+        badge: a.status,
+        amount: a.requestedAmount,
+        waitDays: wait,
       });
     }
   }
 
   const appById = new Map(applications.map((a) => [a.id, a]));
+  let appraisalsPending = 0;
   for (const ap of appraisals) {
     if (ap.status === "Done") continue;
-    if (apBudget-- <= 0) continue;
+    appraisalsPending += 1;
+    counts.appraise += 1;
     const app = appById.get(ap.applicationId);
-    items.push({
+    rows.push({
       id: `ap-${ap.id}`,
-      kind: "appraise",
-      priority: ap.status === "In progress" ? 3 : 3.5,
-      title: `${app?.applicantName ?? ap.applicationId} · ${ap.id}`,
-      meta: ap.status === "In progress" ? "Finish valuation and mark Done" : "Not started — open the file",
+      band: "appraise",
+      title: app?.applicantName ?? ap.applicationId,
+      fileId: ap.id,
+      reason: ap.status === "In progress" ? "Finish valuation → mark Done" : "Not started",
       href: `/appraisals/${ap.id}`,
+      actionLabel: "Value",
       badge: ap.status,
+      amount: ap.estimatedValue,
     });
   }
 
-  return items.sort((a, b) => a.priority - b.priority || a.title.localeCompare(b.title));
+  let atRisk = 0;
+  let overdueWatch = 0;
+  let amberWatch = 0;
+  let missedCount = 0;
+  let missedAmount = 0;
+  let dueCount = 0;
+  let dueAmount = 0;
+  let monthlyInflow = 0;
+  let portfolio = 0;
+  const watchPrincipal = {
+    Green: { count: 0, principal: 0 },
+    Amber: { count: 0, principal: 0 },
+    Red: { count: 0, principal: 0 },
+  };
+
+  for (const l of loans) {
+    portfolio += l.principal;
+    monthlyInflow += l.monthlyPayment;
+    watchPrincipal[l.watchlist].count += 1;
+    watchPrincipal[l.watchlist].principal += l.principal;
+    for (const p of l.payments) {
+      if (p.status === "Missed") {
+        missedCount += 1;
+        missedAmount += p.amount;
+      } else if (p.status === "Due") {
+        dueCount += 1;
+        dueAmount += p.amount;
+      }
+    }
+    if (l.watchlist === "Green") continue;
+    atRisk += 1;
+    if (l.watchlist === "Red") {
+      overdueWatch += 1;
+      counts.critical += 1;
+      rows.push({
+        id: `red-${l.id}`,
+        band: "critical",
+        title: l.borrowerName,
+        fileId: l.id,
+        reason: latestNextAction(l.notes) ?? l.watchReasons[0] ?? "Name the next action",
+        href: `/loans/${l.id}`,
+        actionLabel: "Act",
+        badge: l.watchlist,
+        amount: l.principal,
+      });
+    } else {
+      amberWatch += 1;
+      // Amber sits under critical pressure but below Red — keep in critical band as lower urgency
+      counts.critical += 1;
+      rows.push({
+        id: `amber-${l.id}`,
+        band: "critical",
+        title: l.borrowerName,
+        fileId: l.id,
+        reason: latestNextAction(l.notes) ?? l.watchReasons[0] ?? "Watch — delayed payment",
+        href: `/loans/${l.id}`,
+        actionLabel: "Review",
+        badge: l.watchlist,
+        amount: l.principal,
+      });
+    }
+  }
+
+  const bandOrder: Record<BandId, number> = {
+    critical: 0,
+    decide: 1,
+    blocked: 2,
+    appraise: 3,
+  };
+
+  rows.sort((a, b) => {
+    const bo = bandOrder[a.band] - bandOrder[b.band];
+    if (bo !== 0) return bo;
+    if (a.band === "critical") {
+      const ar = a.badge === "Red" ? 0 : 1;
+      const br = b.badge === "Red" ? 0 : 1;
+      if (ar !== br) return ar - br;
+    }
+    return (b.waitDays ?? 0) - (a.waitDays ?? 0) || a.title.localeCompare(b.title);
+  });
+
+  const focus = rows.find((r) => r.band === "critical" && r.badge === "Red")
+    ?? rows.find((r) => r.band === "decide")
+    ?? rows[0]
+    ?? null;
+
+  return {
+    rows,
+    counts,
+    waiting,
+    ready,
+    missingDocs,
+    appraisalsPending,
+    atRisk,
+    overdueWatch,
+    amberWatch,
+    missedCount,
+    missedAmount,
+    dueCount,
+    dueAmount,
+    monthlyInflow,
+    portfolio,
+    avgLtv: applications.length > 0 ? ltvSum / applications.length : 0,
+    statusCounts,
+    watchPrincipal,
+    oldestWaitingDays,
+    focus,
+  };
 }
 
-function Panel({
-  title,
-  action,
-  children,
-  flush = false,
+function Heartbeat({
+  items,
 }: {
-  title: string;
-  action?: ReactNode;
-  children: ReactNode;
-  flush?: boolean;
+  items: { label: string; value: string; tone?: string; onClick?: () => void }[];
 }) {
   return (
-    <section className="flex min-h-0 flex-col overflow-hidden rounded-zf-lg border border-zf-border bg-zf-surface shadow-zf">
+    <div className="flex flex-wrap items-center gap-x-1 gap-y-1 border-y border-zf-border bg-zf-surface/80 px-1 py-1.5 text-[13px]">
+      {items.map((item, i) => (
+        <span key={item.label} className="contents">
+          {i > 0 ? <span className="px-1.5 text-zf-border-strong" aria-hidden>·</span> : null}
+          {item.onClick ? (
+            <button
+              type="button"
+              onClick={item.onClick}
+              className={`rounded-sm px-1.5 py-0.5 font-medium transition-colors hover:bg-zf-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zf-action ${item.tone ?? "text-zf-ink"}`}
+            >
+              <span className="zf-num tabular-nums">{item.value}</span>
+              <span className="ml-1 font-normal text-zf-muted">{item.label}</span>
+            </button>
+          ) : (
+            <span className={`px-1.5 py-0.5 ${item.tone ?? "text-zf-ink"}`}>
+              <span className="zf-num font-medium tabular-nums">{item.value}</span>
+              <span className="ml-1 text-zf-muted">{item.label}</span>
+            </span>
+          )}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+function Rail({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
+  return (
+    <section className="border border-zf-border bg-zf-surface">
       <div className="flex items-center justify-between gap-2 border-b border-zf-border px-3 py-2">
-        <h2 className="text-[11px] font-semibold uppercase tracking-[0.04em] text-zf-muted">{title}</h2>
+        <h2 className="text-[11px] font-semibold uppercase tracking-[0.05em] text-zf-muted">{title}</h2>
         {action}
       </div>
-      <div className={flush ? "min-h-0 flex-1" : "min-h-0 flex-1 p-3"}>{children}</div>
+      <div className="p-3">{children}</div>
     </section>
   );
 }
 
-const ROW =
-  "group flex w-full items-center gap-2.5 border-b border-zf-border px-3 py-2.5 text-left last:border-0 transition-colors duration-150 hover:bg-zf-action-soft/50 focus-visible:bg-zf-action-soft/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-zf-action";
-
 export default function Dashboard() {
-  const { applications, appraisals, loans, disbursedEtb, loaded, formatMoney } = useStore();
-  const [view, setView] = useState<"desk" | "book">("desk");
+  const { applications, appraisals, loans, disbursedEtb, loaded, formatMoney, user } = useStore();
+  const [surface, setSurface] = useState<Surface>("work");
+  const [query, setQuery] = useState("");
+  const [bandFilter, setBandFilter] = useState<BandId | "all">("all");
 
   const todayLabel = useMemo(
     () =>
       new Date().toLocaleDateString(undefined, {
-        weekday: "long",
+        weekday: "short",
         month: "short",
         day: "numeric",
       }),
@@ -162,293 +372,342 @@ export default function Dashboard() {
   );
 
   const desk = useMemo(
-    () => (loaded ? buildDesk(applications, appraisals, loans) : []),
+    () => (loaded ? buildDesk(applications, appraisals, loans) : null),
     [loaded, applications, appraisals, loans],
   );
 
-  if (!loaded) return <LoadingSkeleton rows={5} />;
+  const filtered = useMemo(() => {
+    if (!desk) return [];
+    const q = query.trim().toLowerCase();
+    return desk.rows.filter((r) => {
+      if (bandFilter !== "all" && r.band !== bandFilter) return false;
+      if (!q) return true;
+      return (
+        r.title.toLowerCase().includes(q) ||
+        r.fileId.toLowerCase().includes(q) ||
+        r.reason.toLowerCase().includes(q)
+      );
+    });
+  }, [desk, query, bandFilter]);
 
-  const waiting = applications.filter((a) => a.status !== "Decided");
-  const ready = applications.filter((a) => a.status === "Ready to decide");
-  const missingDocs = applications.filter((a) => a.status === "Missing docs");
-  const appraisalsPending = appraisals.filter((a) => a.status !== "Done");
-  const atRisk = loans.filter((l) => l.watchlist !== "Green");
-  const redFirst = [...atRisk].sort(
-    (a, b) => (a.watchlist === "Red" ? -1 : 1) - (b.watchlist === "Red" ? -1 : 1),
-  );
-  const missed = loans.flatMap((l) => l.payments).filter((p) => p.status === "Missed");
-  const missedAmount = missed.reduce((s, p) => s + p.amount, 0);
-  const dueNow = loans.flatMap((l) => l.payments).filter((p) => p.status === "Due");
-  const dueAmount = dueNow.reduce((s, p) => s + p.amount, 0);
-  const monthlyInflow = loans.reduce((s, l) => s + l.monthlyPayment, 0);
-  const portfolio = loans.reduce((s, l) => s + l.principal, 0);
-  const avgLtv =
-    applications.length > 0
-      ? applications.reduce(
-          (s, a) => s + ltv(financedPrincipal(a.requestedAmount, a.downPayment), a.propertyValue),
-          0,
-        ) / applications.length
-      : 0;
-  const oldest = [...waiting].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
-  const overdueWatch = atRisk.filter((l) => l.watchlist === "Red").length;
+  if (!loaded || !desk) return <LoadingSkeleton rows={7} label="Opening the credit desk" />;
 
-  const funnel = [
-    { label: "Waiting", value: waiting.length, href: "/applications" },
-    { label: "Ready", value: ready.length, href: "/applications" },
-    { label: "Appraise", value: appraisalsPending.length, href: "/appraisals" },
-    { label: "At risk", value: atRisk.length, href: "/early-warning" },
-  ];
+  const officer = user?.name?.split(" ")[0] ?? "Officer";
+  const {
+    counts,
+    overdueWatch,
+    amberWatch,
+    ready,
+    missingDocs,
+    appraisalsPending,
+    atRisk,
+    waiting,
+    missedCount,
+    missedAmount,
+    dueCount,
+    dueAmount,
+    monthlyInflow,
+    portfolio,
+    avgLtv,
+    statusCounts,
+    watchPrincipal,
+    oldestWaitingDays,
+    focus,
+  } = desk;
+
+  const byBand = (id: BandId) => filtered.filter((r) => r.band === id);
+  const totalOpen = counts.critical + counts.decide + counts.blocked + counts.appraise;
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="text-[22px] font-semibold tracking-tight text-zf-ink">Today</h1>
-          <p className="mt-0.5 text-[12px] text-zf-muted">{todayLabel}</p>
+          <h1 className="text-[26px] font-semibold tracking-tight text-zf-ink">
+            {officer}&apos;s desk
+          </h1>
+          <p className="mt-1 text-[13px] text-zf-muted">
+            {todayLabel}
+            <span className="text-zf-faint"> · </span>
+            {compactCount(applications.length)} files
+            <span className="text-zf-faint"> · </span>
+            oldest {oldestWaitingDays}d
+            <span className="text-zf-faint"> · </span>
+            {compactCount(totalOpen)} need you
+          </p>
         </div>
-        <div className="flex flex-wrap items-center gap-1.5">
-          <div className="flex rounded-zf border border-zf-border bg-zf-surface p-0.5" role="tablist" aria-label="Dashboard view">
-            {(
-              [
-                ["desk", "Desk"],
-                ["book", "Book"],
-              ] as const
-            ).map(([id, label]) => (
-              <button
-                key={id}
-                type="button"
-                role="tab"
-                aria-selected={view === id}
-                onClick={() => setView(id)}
-                className={`h-8 rounded-[calc(var(--zf-radius)-2px)] px-2.5 text-[12px] font-medium transition-colors duration-150 ${
-                  view === id
-                    ? "bg-zf-action-soft text-zf-action-soft-ink"
-                    : "text-zf-muted hover:text-zf-ink"
-                }`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-          <Button asChild size="sm" className="h-8">
+        <div className="flex flex-wrap items-center gap-2">
+          <SegmentedControl
+            ariaLabel="Dashboard surface"
+            size="sm"
+            value={surface}
+            onChange={setSurface}
+            options={[
+              { value: "work", label: "Triage" },
+              { value: "book", label: "Book" },
+            ]}
+          />
+          <Button asChild size="sm">
             <Link href="/applications/new">New application</Link>
           </Button>
         </div>
       </header>
 
-      <div className="flex flex-wrap items-stretch gap-2">
-        <section className="min-w-[16rem] flex-1 overflow-hidden rounded-zf-lg border border-zf-border bg-zf-surface shadow-zf">
-          <div className="flex h-full flex-wrap items-center gap-x-5 gap-y-1 px-3 py-2.5">
-            {funnel.map((stage) => (
-              <Link key={stage.label} href={stage.href} className="flex items-baseline gap-1.5 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zf-action">
-                <span className="text-[10px] font-medium uppercase tracking-[0.04em] text-zf-muted">{stage.label}</span>
-                <span className="zf-num text-[16px] font-semibold leading-none text-zf-ink">{stage.value}</span>
-              </Link>
-            ))}
-          </div>
-        </section>
-        <section className="w-full rounded-zf-lg border border-zf-border bg-zf-action-soft/50 px-3 py-2 sm:w-auto">
-          <p className="text-[10px] font-medium uppercase tracking-[0.04em] text-zf-action-soft-ink/80">Booked principal</p>
-          <p className="zf-num mt-0.5 text-[16px] font-semibold leading-none text-zf-ink">{formatMoney(portfolio)}</p>
-          <p className="mt-0.5 text-[11px] text-zf-muted">{loans.length} loans · {formatMoney(monthlyInflow)}/mo</p>
-        </section>
-      </div>
-
-      {view === "desk" ? (
+      {surface === "work" ? (
         <>
-          <div className="grid gap-2 lg:grid-cols-5">
-            <div className="lg:col-span-3" data-tour="desk">
-              <Panel
-                flush
-                title="Your desk"
-                action={
-                  <div className="flex items-center gap-1.5">
-                    {desk.length > 0 ? (
-                      <span className="rounded-full bg-zf-raised px-2 py-0.5 text-[10px] font-semibold tabular-nums text-zf-ink">
-                        {desk.length} open
-                      </span>
-                    ) : null}
-                    {overdueWatch > 0 ? (
-                      <span className="rounded-full bg-zf-danger-soft px-2 py-0.5 text-[10px] font-semibold tabular-nums text-zf-danger-ink">
-                        {overdueWatch} red
-                      </span>
-                    ) : null}
-                  </div>
-                }
-              >
-                <div className="max-h-[min(420px,55vh)] overflow-y-auto overscroll-contain">
-                  {desk.length === 0 ? (
-                    <div className="flex h-[160px] flex-col items-center justify-center px-3 text-center">
-                      <p className="text-[13px] font-medium text-zf-ink">You’re clear</p>
-                      <p className="mt-1 text-[12px] text-zf-muted">Nothing waiting to decide, appraise, or watch.</p>
-                    </div>
-                  ) : (
-                    <ul>
-                      {desk.slice(0, 80).map((item) => (
-                        <li key={item.id}>
-                          <Link href={item.href} className={ROW}>
-                            <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${KIND_DOT[item.kind]}`} aria-hidden />
-                            <span className="w-14 shrink-0 text-[10px] font-semibold uppercase tracking-[0.04em] text-zf-muted">
-                              {KIND_LABEL[item.kind]}
-                            </span>
-                            <span className="min-w-0 flex-1">
-                              <span className="block truncate text-[13px] font-medium text-zf-ink group-hover:text-zf-action">
-                                {item.title}
-                              </span>
-                              <span className="mt-0.5 block truncate text-[11px] text-zf-muted">{item.meta}</span>
-                            </span>
-                            {item.badge ? <StatusBadge status={item.badge} /> : null}
-                          </Link>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
+          <Heartbeat
+            items={[
+              {
+                label: "critical",
+                value: compactCount(counts.critical),
+                tone: counts.critical ? "text-zf-danger-ink" : undefined,
+                onClick: () => setBandFilter(bandFilter === "critical" ? "all" : "critical"),
+              },
+              {
+                label: "decide",
+                value: compactCount(counts.decide),
+                tone: counts.decide ? "text-zf-action-soft-ink" : undefined,
+                onClick: () => setBandFilter(bandFilter === "decide" ? "all" : "decide"),
+              },
+              {
+                label: "blocked",
+                value: compactCount(counts.blocked),
+                tone: counts.blocked ? "text-zf-warn-ink" : undefined,
+                onClick: () => setBandFilter(bandFilter === "blocked" ? "all" : "blocked"),
+              },
+              {
+                label: "appraise",
+                value: compactCount(counts.appraise),
+                onClick: () => setBandFilter(bandFilter === "appraise" ? "all" : "appraise"),
+              },
+              {
+                label: "booked",
+                value: formatMoney(portfolio),
+              },
+            ]}
+          />
+
+          <div className="flex flex-wrap items-center gap-2">
+            <Input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Filter triage by name or file…"
+              aria-label="Filter triage"
+              className="h-9 max-w-md"
+            />
+            {bandFilter !== "all" ? (
+              <Button size="sm" variant="secondary" onClick={() => setBandFilter("all")}>
+                Clear band filter
+              </Button>
+            ) : null}
+            <p className="text-[12px] text-zf-muted">
+              Showing {compactCount(filtered.length)}
+              {bandFilter !== "all" ? ` · ${BANDS.find((b) => b.id === bandFilter)?.label}` : ""}
+            </p>
+          </div>
+
+          <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_17.5rem] lg:items-start">
+            <div
+              data-tour="desk"
+              className="max-h-[min(640px,70vh)] overflow-y-auto overscroll-contain border border-zf-border bg-zf-surface"
+            >
+              {totalOpen === 0 ? (
+                <div className="flex h-[220px] flex-col items-center justify-center px-4 text-center">
+                  <p className="text-[15px] font-medium text-zf-ink">Desk is clear</p>
+                  <p className="mt-1 text-[13px] text-zf-muted">Nothing to decide, chase, value, or watch.</p>
                 </div>
-              </Panel>
+              ) : filtered.length === 0 ? (
+                <div className="flex h-[180px] flex-col items-center justify-center px-4 text-center">
+                  <p className="text-[14px] font-medium text-zf-ink">No matches</p>
+                  <p className="mt-1 text-[13px] text-zf-muted">Widen the filter or clear the band.</p>
+                </div>
+              ) : (
+                BANDS.map((band) => {
+                  const allInBand = byBand(band.id);
+                  if (allInBand.length === 0) return null;
+                  const visible = allInBand.slice(0, BAND_CAP);
+                  const more = allInBand.length - visible.length;
+                  return (
+                    <section key={band.id} aria-label={band.label}>
+                      <header
+                        className={`sticky top-0 z-[1] flex flex-wrap items-baseline justify-between gap-2 border-b border-t px-3 py-2 backdrop-blur-sm ${band.tint} ${band.head}`}
+                      >
+                        <div>
+                          <h2 className="text-[12px] font-semibold uppercase tracking-[0.06em]">
+                            {band.label}
+                            <span className="ml-2 tabular-nums opacity-80">{compactCount(counts[band.id])}</span>
+                          </h2>
+                          <p className="mt-0.5 text-[12px] font-normal opacity-80">{band.question}</p>
+                        </div>
+                      </header>
+                      <ul>
+                        {visible.map((row) => (
+                          <li key={row.id} className="border-b border-zf-border last:border-0">
+                            <div className="flex items-center gap-2 px-3 py-2.5 transition-colors hover:bg-zf-raised/80">
+                              <Link href={row.href} className="min-w-0 flex-1 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zf-action">
+                                <span className="flex flex-wrap items-baseline gap-x-2">
+                                  <span className="truncate text-[14px] font-semibold text-zf-ink">{row.title}</span>
+                                  <span className="text-[11px] tabular-nums text-zf-faint">{row.fileId}</span>
+                                  {row.waitDays != null && row.waitDays > 0 ? (
+                                    <span className="text-[11px] text-zf-muted">{row.waitDays}d</span>
+                                  ) : null}
+                                </span>
+                                <span className="mt-0.5 block truncate text-[12px] text-zf-muted">{row.reason}</span>
+                              </Link>
+                              {row.amount != null ? (
+                                <span className="zf-num hidden shrink-0 text-[12px] font-semibold tabular-nums text-zf-ink sm:block">
+                                  {formatMoney(row.amount)}
+                                </span>
+                              ) : null}
+                              {row.badge ? <StatusBadge status={row.badge} /> : null}
+                              <Button asChild size="sm" variant="secondary" className="h-8 shrink-0">
+                                <Link href={row.href}>{row.actionLabel}</Link>
+                              </Button>
+                            </div>
+                          </li>
+                        ))}
+                      </ul>
+                      {more > 0 ? (
+                        <p className="border-b border-zf-border bg-zf-raised/50 px-3 py-2 text-center text-[12px] text-zf-muted">
+                          +{compactCount(more)} more in {band.label.toLowerCase()} ·{" "}
+                          <button
+                            type="button"
+                            className="font-medium text-zf-action hover:underline"
+                            onClick={() => setBandFilter(band.id)}
+                          >
+                            focus this band
+                          </button>
+                        </p>
+                      ) : null}
+                    </section>
+                  );
+                })
+              )}
             </div>
 
-            <div className="flex flex-col gap-2 lg:col-span-2">
-              <Panel
-                flush
-                title="Watchlist"
+            <aside className="flex flex-col gap-3 lg:sticky lg:top-3">
+              <Rail title="This shift">
+                {focus ? (
+                  <div className="space-y-2">
+                    <p className="text-[11px] font-medium uppercase tracking-[0.04em] text-zf-muted">
+                      Start with
+                    </p>
+                    <p className="text-[15px] font-semibold leading-snug text-zf-ink">{focus.title}</p>
+                    <p className="text-[12px] text-zf-muted">{focus.reason}</p>
+                    <Button asChild size="sm" className="mt-1 w-full">
+                      <Link href={focus.href}>{focus.actionLabel} · {focus.fileId}</Link>
+                    </Button>
+                  </div>
+                ) : (
+                  <p className="text-[13px] text-zf-muted">Nothing queued — take a breath.</p>
+                )}
+              </Rail>
+
+              <Rail
+                title="Book health"
                 action={
                   <Link href="/early-warning" className="text-[11px] font-medium text-zf-action hover:underline">
-                    Early warning
+                    Warning
                   </Link>
                 }
               >
-                {redFirst.length === 0 ? (
-                  <div className="flex h-[120px] flex-col items-center justify-center px-3 text-center">
-                    <p className="text-[13px] font-medium text-zf-ink">Book is Green</p>
-                    <p className="mt-1 text-[12px] text-zf-muted">No Amber or Red loans.</p>
-                  </div>
-                ) : (
-                  <ul>
-                    {redFirst.map((l) => {
-                      const action = latestNextAction(l.notes) ?? l.watchReasons[0] ?? "Name the next action";
-                      return (
-                        <li key={l.id}>
-                          <Link href={`/loans/${l.id}`} className={ROW}>
-                            <span
-                              className={`h-1.5 w-1.5 shrink-0 rounded-full ${l.watchlist === "Red" ? "bg-zf-danger" : "bg-zf-warn"}`}
-                              aria-hidden
-                            />
-                            <span className="min-w-0 flex-1">
-                              <span className="block truncate text-[13px] font-medium text-zf-ink group-hover:text-zf-action">
-                                {l.borrowerName} · {l.id}
-                              </span>
-                              <span className="mt-0.5 block truncate text-[11px] text-zf-muted">{action}</span>
-                            </span>
-                            <StatusBadge status={l.watchlist} />
-                          </Link>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                )}
-              </Panel>
-
-              <Panel
-                flush
-                title="Oldest waiting"
-                action={
-                  <Link href="/applications" className="text-[11px] font-medium text-zf-action hover:underline">
-                    Queue
-                  </Link>
-                }
-              >
-                {oldest.length === 0 ? (
-                  <div className="flex h-[100px] flex-col items-center justify-center px-3 text-center">
-                    <p className="text-[13px] font-medium text-zf-ink">Nothing waiting</p>
-                    <p className="mt-1 text-[12px] text-zf-muted">Every application has a decision.</p>
-                  </div>
-                ) : (
-                  <ul>
-                    {oldest.slice(0, 5).map((a) => (
-                      <li key={a.id}>
-                        <Link href={`/applications/${a.id}`} className={ROW}>
-                          <span className="min-w-0 flex-1">
-                            <span className="block truncate text-[13px] font-medium text-zf-ink group-hover:text-zf-action">
-                              {a.applicantName} · {a.id}
-                            </span>
-                            <span className="mt-0.5 block truncate text-[11px] text-zf-muted">
-                              {formatMoney(a.requestedAmount)} · {daysWaiting(a.createdAt)}d in queue
-                            </span>
+                <ul className="space-y-2">
+                  {(
+                    [
+                      ["Red", watchPrincipal.Red, "text-zf-danger-ink", "bg-zf-danger"],
+                      ["Amber", watchPrincipal.Amber, "text-zf-warn-ink", "bg-zf-warn"],
+                      ["Green", watchPrincipal.Green, "text-zf-ok-ink", "bg-zf-ok"],
+                    ] as const
+                  ).map(([label, bucket, ink, bar]) => {
+                    const share =
+                      portfolio > 0 ? Math.max(bucket.principal > 0 ? 3 : 0, (bucket.principal / portfolio) * 100) : 0;
+                    return (
+                      <li key={label}>
+                        <div className="flex justify-between gap-2 text-[12px]">
+                          <span className={`font-semibold ${ink}`}>{label}</span>
+                          <span className="zf-num text-zf-muted">
+                            {compactCount(bucket.count)}
                           </span>
-                          <StatusBadge status={a.status} />
-                        </Link>
+                        </div>
+                        <div className="mt-1 h-1 overflow-hidden rounded-full bg-zf-raised">
+                          <div className={`h-full rounded-full ${bar}`} style={{ width: `${share}%` }} />
+                        </div>
                       </li>
-                    ))}
-                  </ul>
-                )}
-              </Panel>
-            </div>
+                    );
+                  })}
+                </ul>
+                <p className="mt-2 text-[11px] text-zf-faint">
+                  {compactCount(overdueWatch)} red · {compactCount(amberWatch)} amber
+                </p>
+              </Rail>
+
+              <Rail title="Cash">
+                <dl className="space-y-2 text-[12px]">
+                  <div className="flex justify-between gap-2">
+                    <dt className="text-zf-muted">Due</dt>
+                    <dd className="zf-num font-semibold text-zf-ink">
+                      {formatMoney(dueAmount)}
+                      <span className="ml-1 font-normal text-zf-faint">{compactCount(dueCount)}</span>
+                    </dd>
+                  </div>
+                  <div className="flex justify-between gap-2">
+                    <dt className="text-zf-muted">Missed</dt>
+                    <dd className="zf-num font-semibold text-zf-danger-ink">
+                      {formatMoney(missedAmount)}
+                      <span className="ml-1 font-normal text-zf-faint">{compactCount(missedCount)}</span>
+                    </dd>
+                  </div>
+                  <div className="flex justify-between gap-2">
+                    <dt className="text-zf-muted">/ mo</dt>
+                    <dd className="zf-num font-semibold text-zf-ink">{formatMoney(monthlyInflow)}</dd>
+                  </div>
+                </dl>
+                <Button asChild size="sm" variant="secondary" className="mt-3 h-8 w-full">
+                  <Link href="/payments">Payments</Link>
+                </Button>
+              </Rail>
+            </aside>
           </div>
-
-          <dl className="grid gap-px overflow-hidden rounded-zf-lg border border-zf-border bg-zf-border shadow-zf sm:grid-cols-2 lg:grid-cols-4" aria-label="Money in motion">
-            {[
-              ["Due now", `${formatMoney(dueAmount)} · ${dueNow.length}`],
-              ["Missed", `${formatMoney(missedAmount)} · ${missed.length}`],
-              ["Monthly schedule", `${formatMoney(monthlyInflow)}/mo`],
-              ["Disbursed", formatMoney(disbursedEtb)],
-            ].map(([k, v]) => (
-              <div key={k} className="bg-zf-surface px-3 py-2.5">
-                <dt className="text-[10px] font-semibold uppercase tracking-[0.04em] text-zf-muted">{k}</dt>
-                <dd className="zf-num mt-1 text-[13px] font-semibold text-zf-ink">{v}</dd>
-              </div>
-            ))}
-          </dl>
-
-          {(ready.length > 0 || missingDocs.length > 0) && (
-            <p className="text-[12px] text-zf-muted">
-              {ready.length > 0 ? (
-                <>
-                  <Link href={`/applications/${ready[0].id}`} className="font-medium text-zf-action hover:underline">
-                    {ready[0].applicantName}
-                  </Link>{" "}
-                  is ready to decide
-                  {missingDocs.length > 0 ? " · " : "."}
-                </>
-              ) : null}
-              {missingDocs.length > 0 ? (
-                <>
-                  {missingDocs.length} file{missingDocs.length === 1 ? "" : "s"} still missing documents.
-                </>
-              ) : null}
-            </p>
-          )}
         </>
       ) : (
-        <div className="grid gap-2 lg:grid-cols-2">
-          <DistributionBars
-            title="Applications by status"
-            note={`${applications.length} applications · average LTV ${avgLtv.toFixed(1)}%`}
-            rows={(["New", "Missing docs", "Ready to decide", "Decided"] as const).map((s) => ({
-              label: s,
-              value: applications.filter((a) => a.status === s).length,
-              display: String(applications.filter((a) => a.status === s).length),
-              color:
-                s === "Ready to decide"
-                  ? "bg-zf-action"
-                  : s === "Missing docs"
-                    ? "bg-zf-warn"
-                    : s === "Decided"
-                      ? "bg-zf-border-strong"
-                      : "bg-zf-action",
-            }))}
+        <div className="space-y-3">
+          <Heartbeat
+            items={[
+              { label: "waiting", value: compactCount(waiting) },
+              { label: "ready", value: compactCount(ready) },
+              { label: "at risk", value: compactCount(atRisk), tone: "text-zf-danger-ink" },
+              { label: "avg LTV", value: `${avgLtv.toFixed(1)}%` },
+              { label: "disbursed", value: formatMoney(disbursedEtb) },
+            ]}
           />
-          <DistributionBars
-            title="Loan book by watchlist"
-            note={`Booked principal ${formatMoney(portfolio)} · ${formatMoney(monthlyInflow)}/month scheduled`}
-            rows={(["Green", "Amber", "Red"] as const).map((w) => ({
-              label: w,
-              value: loans.filter((l) => l.watchlist === w).reduce((s, l) => s + l.principal, 0),
-              display: `${loans.filter((l) => l.watchlist === w).length} loans · ${formatMoney(
-                loans.filter((l) => l.watchlist === w).reduce((s, l) => s + l.principal, 0),
-              )}`,
-              color: w === "Green" ? "bg-zf-ok" : w === "Amber" ? "bg-zf-warn" : "bg-zf-danger",
-            }))}
-          />
+          <div className="grid gap-3 lg:grid-cols-2">
+            <DistributionBars
+              title="Applications by status"
+              note={`${compactCount(applications.length)} applications · ${compactCount(appraisalsPending)} appraisals open · ${compactCount(missingDocs)} missing docs`}
+              rows={(["New", "Missing docs", "Ready to decide", "Decided"] as const).map((s) => ({
+                label: s,
+                value: statusCounts[s] ?? 0,
+                display: compactCount(statusCounts[s] ?? 0),
+                color:
+                  s === "Ready to decide"
+                    ? "bg-zf-action"
+                    : s === "Missing docs"
+                      ? "bg-zf-warn"
+                      : s === "Decided"
+                        ? "bg-zf-border-strong"
+                        : "bg-zf-action",
+              }))}
+            />
+            <DistributionBars
+              title="Loan book by watchlist"
+              note={`${formatMoney(monthlyInflow)} scheduled / month`}
+              rows={(["Green", "Amber", "Red"] as const).map((w) => ({
+                label: w,
+                value: watchPrincipal[w].principal,
+                display: `${compactCount(watchPrincipal[w].count)} · ${formatMoney(watchPrincipal[w].principal)}`,
+                color: w === "Green" ? "bg-zf-ok" : w === "Amber" ? "bg-zf-warn" : "bg-zf-danger",
+              }))}
+            />
+          </div>
         </div>
       )}
     </div>

@@ -14,6 +14,8 @@ import SessionBar from "./SessionBar";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 import { useStore } from "@/lib/store";
+import { filterNavByRole, ROLE_HOME } from "@/lib/roles";
+import type { Role } from "@/lib/types";
 
 const PUBLIC_LINKS = [
   { href: "/", label: "Home" },
@@ -179,7 +181,22 @@ function Logo({ onHero = false }: { onHero?: boolean }) {
   );
 }
 
-function SidebarContent({ pathname, unread, onNavigate }: { pathname: string; unread: number; onNavigate: () => void }) {
+function SidebarContent({
+  pathname,
+  unread,
+  role,
+  onNavigate,
+}: {
+  pathname: string;
+  unread: number;
+  role: Role;
+  onNavigate: () => void;
+}) {
+  const groups = APP_GROUPS.map((group) => ({
+    ...group,
+    items: filterNavByRole(role, group.items),
+  })).filter((group) => group.items.length > 0);
+
   return (
     <div className="flex h-full flex-col">
       <div className="border-b border-zf-border px-4 pb-4 pt-4">
@@ -189,7 +206,7 @@ function SidebarContent({ pathname, unread, onNavigate }: { pathname: string; un
         </p>
       </div>
       <nav aria-label="Zulu Fund app" className="flex-1 overflow-y-auto px-3 py-3">
-        {APP_GROUPS.map((group) => (
+        {groups.map((group) => (
           <div key={group.title} className="mb-4">
             <p className="px-2 pb-1 text-[10px] font-semibold uppercase tracking-[0.1em] text-zf-faint">{group.title}</p>
             <ul className="space-y-0.5">
@@ -356,7 +373,7 @@ export default function Nav({ children }: { children: React.ReactNode }) {
                 </Link>
               ))}
               <Link
-                href={user ? "/dashboard" : "/login"}
+                href={user ? ROLE_HOME[user.role] : "/login"}
                 onClick={() => setPublicMenuOpen(false)}
                 className={cn("rounded-zf px-3 py-2 text-sm font-semibold sm:hidden", mktWash ? "text-white" : "text-zf-action")}
               >
@@ -376,18 +393,19 @@ export default function Nav({ children }: { children: React.ReactNode }) {
 
   const crumbs = breadcrumbs(pathname);
   const onboarding = useOnboardingOptional();
+  const role: Role = user?.role ?? "Officer";
   return (
     <div className="flex min-h-screen">
       {/* Desktop sidebar */}
       <aside className="sticky top-0 hidden h-screen w-[15.5rem] shrink-0 border-r border-zf-border bg-zf-surface lg:block">
-        <SidebarContent pathname={pathname} unread={unread} onNavigate={() => {}} />
+        <SidebarContent pathname={pathname} unread={unread} role={role} onNavigate={() => {}} />
       </aside>
       {/* Mobile drawer */}
       {mobileOpen && (
         <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
           <button type="button" aria-label="Close menu" className="absolute inset-0 bg-zf-ink/40" onClick={() => setMobileOpen(false)} />
           <aside className="absolute inset-y-0 left-0 w-72 max-w-[85vw] overflow-y-auto bg-zf-surface shadow-zf-md">
-            <SidebarContent pathname={pathname} unread={unread} onNavigate={() => setMobileOpen(false)} />
+            <SidebarContent pathname={pathname} unread={unread} role={role} onNavigate={() => setMobileOpen(false)} />
           </aside>
         </div>
       )}
