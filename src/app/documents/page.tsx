@@ -6,10 +6,11 @@ import StatusBadge from "@/components/StatusBadge";
 import EmptyState from "@/components/EmptyState";
 import MetricStrip from "@/components/MetricStrip";
 import { Button } from "@/components/ui/button";
+import LoadingSkeleton from "@/components/LoadingSkeleton";
 
 export default function DocumentsPage() {
   const { applications, loaded, toggleDocument } = useStore();
-  if (!loaded) return <p className="text-zf-muted" role="status">Loading…</p>;
+  if (!loaded) return <LoadingSkeleton rows={5} label="Loading documents" />;
 
   const total = applications.flatMap((a) => a.documents.map((d) => ({ app: a, doc: d })));
   const missing = total.filter((x) => !x.doc.complete);
@@ -43,7 +44,7 @@ export default function DocumentsPage() {
             <span className="rounded-full bg-zf-warn px-2 py-0.5 text-[10px] font-semibold tabular-nums text-white">{missing.length}</span>
           </div>
           <ul>
-            {missing.map(({ app, doc }) => (
+            {missing.slice(0, 100).map(({ app, doc }) => (
               <li key={`${app.id}-${doc.id}`} className="flex flex-wrap items-center justify-between gap-2 border-b border-zf-border px-3 py-2.5 last:border-0">
                 <div className="min-w-0">
                   <Link href={`/applications/${app.id}`} className="text-[13px] font-semibold text-zf-ink hover:text-zf-action hover:underline">
@@ -68,7 +69,7 @@ export default function DocumentsPage() {
           <h2 className="text-[11px] font-semibold uppercase tracking-[0.04em] text-zf-muted">By application</h2>
         </div>
         <div className="divide-y divide-zf-border">
-          {applications.map((a) => {
+          {applications.slice(0, 80).map((a) => {
             const done = a.documents.filter((d) => d.complete).length;
             return (
               <div key={a.id} className="px-3 py-3">

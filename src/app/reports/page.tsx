@@ -7,13 +7,14 @@ import MetricStrip from "@/components/MetricStrip";
 import { Button } from "@/components/ui/button";
 import { downloadText, exportCsv, type CsvExportKind } from "@/lib/api";
 import { applicationsCsv, loansCsv, paymentsCsv } from "@/lib/csv-export";
+import LoadingSkeleton from "@/components/LoadingSkeleton";
 
 export default function ReportsPage() {
   const { reports, loans, applications, disbursedEtb, bookedDisbursedEtb, loaded, formatMoney } = useStore();
   const [exportMsg, setExportMsg] = useState<string | null>(null);
   const [exporting, setExporting] = useState<CsvExportKind | null>(null);
 
-  if (!loaded) return <p className="text-zf-muted" role="status">Loading…</p>;
+  if (!loaded) return <LoadingSkeleton rows={4} label="Loading reports" />;
 
   const portfolio = loans.reduce((s, l) => s + l.principal, 0);
   const atRisk = loans.filter((l) => l.watchlist !== "Green").length;

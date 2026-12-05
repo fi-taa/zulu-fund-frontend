@@ -10,6 +10,7 @@ import StageBoard from "@/components/StageBoard";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { validateAppraisalInput } from "@/lib/validation";
 import type { Appraisal, AppraisalStatus } from "@/lib/types";
+import LoadingSkeleton from "@/components/LoadingSkeleton";
 
 const STAGES: AppraisalStatus[] = ["Not started", "In progress", "Done"];
 
@@ -40,7 +41,7 @@ export default function AppraisalsPage() {
     [appraisals, formatMoney],
   );
 
-  if (!loaded) return <p className="text-zf-muted" role="status">Loading appraisals…</p>;
+  if (!loaded) return <LoadingSkeleton rows={5} label="Loading appraisals" />;
 
   const withoutAppraisal = applications.filter(
     (a) => !a.appraisalId && a.status !== "Decided",

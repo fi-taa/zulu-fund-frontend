@@ -5,13 +5,14 @@ import { useStore } from "@/lib/store";
 import StatusBadge from "@/components/StatusBadge";
 import MetricStrip from "@/components/MetricStrip";
 import type { Role } from "@/lib/types";
+import LoadingSkeleton from "@/components/LoadingSkeleton";
 
 export default function UsersPage() {
   const { users, loaded, changeUserRole } = useStore();
   const [msg, setMsg] = useState<string | null>(null);
   const [msgIsError, setMsgIsError] = useState(false);
 
-  if (!loaded) return <p className="text-zf-muted" role="status">Loading…</p>;
+  if (!loaded) return <LoadingSkeleton rows={4} label="Loading users" />;
 
   const changeRole = async (id: string, role: Role) => {
     const r = await changeUserRole(id, role);

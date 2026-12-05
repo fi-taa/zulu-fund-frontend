@@ -5,10 +5,11 @@ import { useStore } from "@/lib/store";
 import StatusBadge from "@/components/StatusBadge";
 import MetricStrip from "@/components/MetricStrip";
 import { isStaleComparable } from "@/lib/rules";
+import LoadingSkeleton from "@/components/LoadingSkeleton";
 
 export default function AppraiserDashboard() {
   const { appraisals, applications, loaded, formatMoney } = useStore();
-  if (!loaded) return <p className="text-zf-muted" role="status">Loading…</p>;
+  if (!loaded) return <LoadingSkeleton rows={4} label="Loading" />;
 
   const pending = appraisals.filter((a) => a.status !== "Done");
   const stale = appraisals.flatMap((a) =>

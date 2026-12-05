@@ -5,10 +5,11 @@ import { useStore } from "@/lib/store";
 import StatusBadge from "@/components/StatusBadge";
 import MetricStrip from "@/components/MetricStrip";
 import { Button } from "@/components/ui/button";
+import LoadingSkeleton from "@/components/LoadingSkeleton";
 
 export default function ProductsPage() {
   const { products, loaded, formatMoney } = useStore();
-  if (!loaded) return <p className="text-zf-muted" role="status">Loading…</p>;
+  if (!loaded) return <LoadingSkeleton rows={4} label="Loading products" />;
 
   const active = products.filter((p) => p.active).length;
 

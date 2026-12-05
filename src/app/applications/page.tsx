@@ -9,6 +9,7 @@ import { SegmentedControl } from "@/components/ui/segmented-control";
 import { useStore } from "@/lib/store";
 import StatusBadge from "@/components/StatusBadge";
 import EmptyState from "@/components/EmptyState";
+import LoadingSkeleton from "@/components/LoadingSkeleton";
 import StageBoard from "@/components/StageBoard";
 import { validateApplicationInput, type FieldErrors } from "@/lib/validation";
 import type { Application, ApplicationStatus } from "@/lib/types";
@@ -17,6 +18,7 @@ type Sort = "oldest" | "most-complete" | "largest";
 type View = "board" | "table";
 
 const STAGES: ApplicationStatus[] = ["New", "Missing docs", "Ready to decide", "Decided"];
+const TABLE_CAP = 200;
 
 function daysWaiting(iso: string): number {
   const start = Date.parse(iso);
@@ -94,7 +96,7 @@ export default function ApplicationsPage() {
     setShowForm(false);
   };
 
-  if (!loaded) return <p className="text-zf-muted" role="status">Loading applications…</p>;
+  if (!loaded) return <LoadingSkeleton rows={6} label="Loading applications" />;
 
   const waiting = applications.filter((a) => a.status !== "Decided").length;
 
@@ -194,35 +196,42 @@ export default function ApplicationsPage() {
           {filtered.length === 0 ? (
             <EmptyState title="No applications match" body="Try a different search, or clear the stage filter." />
           ) : (
-            <div className="zf-table-wrap">
-              <table className="zf-table min-w-[720px]">
-                <thead>
-                  <tr>
-                    <th>Applicant</th><th className="text-right">Amount</th>
-                    <th>Property</th><th>Docs</th>
-                    <th>Applied</th><th>Stage</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filtered.map((a) => {
-                    const done = a.documents.filter((d) => d.complete).length;
-                    return (
-                      <tr key={a.id}>
-                        <td>
-                          <Link href={`/applications/${a.id}`} className="font-semibold hover:underline">{a.applicantName}</Link>
-                          <span className="block text-xs text-zf-muted">{a.id} · {a.location}</span>
-                        </td>
-                        <td className="zf-num text-right">{formatMoney(a.requestedAmount)}</td>
-                        <td>{a.propertyType}</td>
-                        <td>{done}/{a.documents.length}</td>
-                        <td>{a.createdAt}</td>
-                        <td><StatusBadge status={a.status} /></td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+            <>
+              {filtered.length > TABLE_CAP ? (
+                <p className="text-[12px] text-zf-muted">
+                  Showing {TABLE_CAP} of {filtered.length} — refine search to narrow.
+                </p>
+              ) : null}
+              <div className="zf-table-wrap">
+                <table className="zf-table min-w-[720px]">
+                  <thead>
+                    <tr>
+                      <th>Applicant</th><th className="text-right">Amount</th>
+                      <th>Property</th><th>Docs</th>
+                      <th>Applied</th><th>Stage</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filtered.slice(0, TABLE_CAP).map((a) => {
+                      const done = a.documents.filter((d) => d.complete).length;
+                      return (
+                        <tr key={a.id}>
+                          <td>
+                            <Link href={`/applications/${a.id}`} className="font-semibold hover:underline">{a.applicantName}</Link>
+                            <span className="block text-xs text-zf-muted">{a.id} · {a.location}</span>
+                          </td>
+                          <td className="zf-num text-right">{formatMoney(a.requestedAmount)}</td>
+                          <td>{a.propertyType}</td>
+                          <td>{done}/{a.documents.length}</td>
+                          <td>{a.createdAt}</td>
+                          <td><StatusBadge status={a.status} /></td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </>
           )}
         </>
       ) : searched.length === 0 ? (

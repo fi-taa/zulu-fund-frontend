@@ -9,20 +9,23 @@ import MetricStrip from "@/components/MetricStrip";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Button } from "@/components/ui/button";
 import type { PaymentStatus } from "@/lib/types";
+import LoadingSkeleton from "@/components/LoadingSkeleton";
 
-const FILTERS = ["All", "Due", "Missed", "Paid", "Upcoming"] as const;
+const FILTERS = ["All", "Due", "Missed"] as const;
 type Filter = (typeof FILTERS)[number];
+const TABLE_CAP = 200;
 
 export default function PaymentsPage() {
   const { loans, loaded, formatMoney, markPayment } = useStore();
   const [filter, setFilter] = useState<Filter>("All");
   const rows = useMemo(() => loans.flatMap((l) => l.payments.map((p) => ({ loan: l, payment: p }))), [loans]);
   const filtered = filter === "All" ? rows : rows.filter((r) => r.payment.status === filter);
+  const visible = filtered.slice(0, TABLE_CAP);
 
   const missed = rows.filter((r) => r.payment.status === "Missed");
   const due = rows.filter((r) => r.payment.status === "Due");
 
-  if (!loaded) return <p className="text-zf-muted" role="status">Loading…</p>;
+  if (!loaded) return <LoadingSkeleton rows={5} label="Loading payments" />;
 
   return (
     <div className="space-y-4">
@@ -57,6 +60,11 @@ export default function PaymentsPage() {
         <EmptyState title={`No ${filter} payments`} body="Try another status filter." />
       ) : (
         <div className="zf-table-wrap">
+          {filtered.length > TABLE_CAP ? (
+            <p className="mb-2 px-1 text-[12px] text-zf-muted">
+              Showing {TABLE_CAP} of {filtered.length} action payments.
+            </p>
+          ) : null}
           <table className="zf-table min-w-[720px]">
             <thead>
               <tr>
@@ -69,7 +77,7 @@ export default function PaymentsPage() {
               </tr>
             </thead>
             <tbody>
-              {filtered.map(({ loan, payment }) => (
+              {visible.map(({ loan, payment }) => (
                 <tr
                   key={payment.id}
                   className={

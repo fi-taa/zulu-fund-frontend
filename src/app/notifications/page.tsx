@@ -8,6 +8,7 @@ import EmptyState from "@/components/EmptyState";
 import MetricStrip from "@/components/MetricStrip";
 import { Button } from "@/components/ui/button";
 import { SegmentedControl } from "@/components/ui/segmented-control";
+import LoadingSkeleton from "@/components/LoadingSkeleton";
 
 export default function NotificationsPage() {
   const { notifications, loaded, apiError, markNotificationRead, markAllNotificationsRead } = useStore();
@@ -15,7 +16,7 @@ export default function NotificationsPage() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [filter, setFilter] = useState<"all" | "unread">("all");
 
-  if (!loaded) return <p className="text-zf-muted" role="status">Loading…</p>;
+  if (!loaded) return <LoadingSkeleton rows={4} label="Loading notifications" />;
 
   const sorted = sortNotificationsNewestFirst(notifications);
   const unread = countUnread(notifications);

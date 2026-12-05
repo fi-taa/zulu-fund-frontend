@@ -52,10 +52,16 @@ function buildDesk(
   appraisals: Appraisal[],
   loans: Loan[],
 ): DeskItem[] {
+  // ponytail: budget per lane so 12k books don't build 12k desk rows; counts use filters below
   const items: DeskItem[] = [];
+  let watchBudget = 60;
+  let decideBudget = 40;
+  let docsBudget = 40;
+  let apBudget = 40;
 
   for (const loan of loans) {
     if (loan.watchlist === "Green") continue;
+    if (watchBudget-- <= 0) continue;
     const action = latestNextAction(loan.notes) ?? loan.watchReasons[0] ?? "Name the next action";
     items.push({
       id: `watch-${loan.id}`,
@@ -70,6 +76,7 @@ function buildDesk(
 
   for (const app of applications) {
     if (app.status === "Ready to decide") {
+      if (decideBudget-- <= 0) continue;
       items.push({
         id: `decide-${app.id}`,
         kind: "decide",
@@ -80,6 +87,7 @@ function buildDesk(
         badge: app.status,
       });
     } else if (app.status === "Missing docs" || app.status === "New") {
+      if (docsBudget-- <= 0) continue;
       const missing = app.documents.filter((d) => d.required && !d.complete).length;
       items.push({
         id: `docs-${app.id}`,
@@ -95,9 +103,11 @@ function buildDesk(
     }
   }
 
+  const appById = new Map(applications.map((a) => [a.id, a]));
   for (const ap of appraisals) {
     if (ap.status === "Done") continue;
-    const app = applications.find((a) => a.id === ap.applicationId);
+    if (apBudget-- <= 0) continue;
+    const app = appById.get(ap.applicationId);
     items.push({
       id: `ap-${ap.id}`,
       kind: "appraise",
@@ -274,7 +284,7 @@ export default function Dashboard() {
                     </div>
                   ) : (
                     <ul>
-                      {desk.map((item) => (
+                      {desk.slice(0, 80).map((item) => (
                         <li key={item.id}>
                           <Link href={item.href} className={ROW}>
                             <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${KIND_DOT[item.kind]}`} aria-hidden />

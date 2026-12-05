@@ -8,6 +8,7 @@ import MetricStrip from "@/components/MetricStrip";
 import { Input } from "@/components/ui/input";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import type { Watchlist } from "@/lib/types";
+import LoadingSkeleton from "@/components/LoadingSkeleton";
 
 export default function BorrowersPage() {
   const { borrowers, loaded, formatMoney } = useStore();
@@ -23,7 +24,7 @@ export default function BorrowersPage() {
     });
   }, [borrowers, query, watch]);
 
-  if (!loaded) return <p className="text-zf-muted" role="status">Loading…</p>;
+  if (!loaded) return <LoadingSkeleton rows={5} label="Loading borrowers" />;
 
   const atRisk = borrowers.filter((b) => b.watchlist !== "Green").length;
 

@@ -61,11 +61,16 @@ const config: Config = {
           from: { transform: "scale(1.06)" },
           to: { transform: "scale(1)" },
         },
+        "zf-indeterminate": {
+          "0%": { transform: "translateX(-100%)" },
+          "100%": { transform: "translateX(350%)" },
+        },
       },
       animation: {
         "mkt-rise": "mkt-rise 0.7s cubic-bezier(0.16, 1, 0.3, 1) both",
         "mkt-fade": "mkt-fade 0.9s ease-out both",
         "mkt-drift": "mkt-drift 18s cubic-bezier(0.16, 1, 0.3, 1) both",
+        "zf-indeterminate": "zf-indeterminate 1.1s ease-in-out infinite",
       },
       borderRadius: {
         zf: "var(--zf-radius)",

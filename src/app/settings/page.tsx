@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useStore } from "@/lib/store";
 import { validateSettingsInput, type FieldErrors } from "@/lib/validation";
 import { Button } from "@/components/ui/button";
+import LoadingSkeleton from "@/components/LoadingSkeleton";
 
 export default function SettingsPage() {
   const { settings, loaded, saveSettings } = useStore();
@@ -31,7 +32,7 @@ export default function SettingsPage() {
     });
   }, [settings]);
 
-  if (!loaded) return <p className="text-zf-muted" role="status">Loading…</p>;
+  if (!loaded) return <LoadingSkeleton rows={4} label="Loading settings" />;
 
   const save = async () => {
     setMsg(null);

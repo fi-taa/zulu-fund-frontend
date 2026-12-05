@@ -7,9 +7,22 @@ export default function ApiStatusBanner() {
   const { loaded, apiError, actionError } = useStore();
   if (!loaded) {
     return (
-      <div className="border-b border-zf-border bg-zf-surface px-4 py-2 text-center text-sm text-zf-muted" role="status">
-        <span className="mr-2 inline-block h-2 w-2 animate-pulse rounded-full bg-zf-action" aria-hidden="true" />
-        Loading Zulu Fund data…
+      <div
+        className="border-b border-zf-border bg-zf-action-soft/40 px-4 py-2"
+        role="status"
+        aria-live="polite"
+      >
+        <div className="mx-auto flex max-w-7xl items-center justify-center gap-2.5 text-[13px] text-zf-action-soft-ink">
+          <span className="relative flex h-2.5 w-2.5" aria-hidden="true">
+            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-zf-action opacity-40" />
+            <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-zf-action" />
+          </span>
+          <span className="font-medium">Opening your desk</span>
+          <span className="text-zf-muted">Fetching portfolio…</span>
+        </div>
+        <div className="mx-auto mt-2 h-0.5 max-w-xs overflow-hidden rounded-full bg-zf-border">
+          <div className="h-full w-1/3 animate-[zf-indeterminate_1.1s_ease-in-out_infinite] rounded-full bg-zf-action" />
+        </div>
       </div>
     );
   }

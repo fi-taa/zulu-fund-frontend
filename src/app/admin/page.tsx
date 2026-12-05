@@ -4,10 +4,11 @@ import Link from "next/link";
 import { useStore } from "@/lib/store";
 import StatusBadge from "@/components/StatusBadge";
 import MetricStrip from "@/components/MetricStrip";
+import LoadingSkeleton from "@/components/LoadingSkeleton";
 
 export default function AdminDashboard() {
   const { applications, loans, appraisals, users, alerts, formatMoney, loaded } = useStore();
-  if (!loaded) return <p className="text-zf-muted" role="status">Loading…</p>;
+  if (!loaded) return <LoadingSkeleton rows={4} label="Loading admin" />;
 
   const portfolio = loans.reduce((s, l) => s + l.principal, 0);
   const waiting = applications.filter((a) => a.status !== "Decided").length;

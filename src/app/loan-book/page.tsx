@@ -10,6 +10,7 @@ import StatusBadge from "@/components/StatusBadge";
 import MetricStrip from "@/components/MetricStrip";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import type { Watchlist } from "@/lib/types";
+import LoadingSkeleton from "@/components/LoadingSkeleton";
 
 const STAGES: Watchlist[] = ["Green", "Amber", "Red"];
 
@@ -38,7 +39,7 @@ export default function LoanBookPage() {
     [loans, formatMoney],
   );
 
-  if (!loaded) return <p className="text-zf-muted" role="status">Loading loan book…</p>;
+  if (!loaded) return <LoadingSkeleton rows={5} label="Loading loan book" />;
 
   const portfolio = loans.reduce((s, l) => s + l.principal, 0);
   const missed = loans.flatMap((l) => l.payments).filter((p) => p.status === "Missed");
@@ -129,7 +130,10 @@ export default function LoanBookPage() {
             <EmptyState title={`No ${filter} loans`} body="Try another watchlist filter." />
           ) : (
             <div className="space-y-4">
-              {filtered.map((loan) => <LoanTable key={loan.id} loan={loan} />)}
+              {filtered.length > 50 ? (
+                <p className="text-[12px] text-zf-muted">Showing 50 of {filtered.length} — use board or filter.</p>
+              ) : null}
+              {filtered.slice(0, 50).map((loan) => <LoanTable key={loan.id} loan={loan} />)}
             </div>
           )}
         </>
