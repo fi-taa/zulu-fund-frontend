@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { TOUR_STEPS, type TourPosition } from "@/lib/onboarding";
+import { type TourPosition } from "@/lib/onboarding";
 import { useOnboarding } from "./OnboardingContext";
 
 interface Spot {
@@ -47,15 +47,15 @@ function placeTip(spot: Spot, position: TourPosition, tipW: number, tipH: number
 }
 
 export default function SpotlightTour() {
-  const { phase, step, next, prev, skip, finish } = useOnboarding();
+  const { phase, step, next, prev, skip, finish, steps } = useOnboarding();
   const router = useRouter();
   const pathname = usePathname();
   const [spot, setSpot] = useState<Spot | null>(null);
   const [tip, setTip] = useState<TipPos>({ top: 80, left: 80 });
 
   const active = phase === "tour";
-  const current = TOUR_STEPS[step];
-  const isLast = step >= TOUR_STEPS.length - 1;
+  const current = steps[step];
+  const isLast = step >= steps.length - 1;
 
   useEffect(() => {
     if (!active || !current?.route) return;
@@ -151,7 +151,7 @@ export default function SpotlightTour() {
         <div className="flex items-start justify-between gap-2">
           <div>
             <p className="text-[11px] font-semibold tabular-nums text-zf-faint">
-              {step + 1} / {TOUR_STEPS.length}
+              {step + 1} / {steps.length}
             </p>
             <h3 id="zf-tour-step-title" className="mt-0.5 text-[15px] font-semibold tracking-tight text-zf-ink">
               {current.name}

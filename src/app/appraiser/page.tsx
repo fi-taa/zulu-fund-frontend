@@ -18,7 +18,7 @@ export default function AppraiserDashboard() {
   const waitingApp = applications.filter((a) => !a.appraisalId).length;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4" data-tour="appraiser-desk">
       <header className="zf-page-head">
         <div>
           <h1 className="zf-h1">Appraiser desk</h1>
@@ -35,7 +35,10 @@ export default function AppraiserDashboard() {
         ]}
       />
 
-      <section className="overflow-hidden rounded-zf-lg border border-zf-border bg-zf-surface shadow-zf">
+      <section
+        data-tour="appraiser-queue"
+        className="overflow-hidden rounded-zf-lg border border-zf-border bg-zf-surface shadow-zf"
+      >
         <div className="border-b border-zf-border px-3 py-2">
           <h2 className="text-[11px] font-semibold uppercase tracking-[0.04em] text-zf-muted">Your queue</h2>
         </div>

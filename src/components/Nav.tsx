@@ -51,7 +51,7 @@ const APP_GROUPS: NavGroup[] = [
     title: "Portfolio",
     items: [
       { href: "/loan-book", label: "Loan book", icon: "book", tour: "loan-book" },
-      { href: "/payments", label: "Payments", icon: "card" },
+      { href: "/payments", label: "Payments", icon: "card", tour: "payments" },
       { href: "/early-warning", label: "Early warning", icon: "alert", tour: "early-warning" },
       { href: "/alerts", label: "Alerts", icon: "bell" },
     ],
@@ -435,7 +435,7 @@ export default function Nav({ children }: { children: React.ReactNode }) {
             <div className="hidden sm:block">
               <JumpToFile compact />
             </div>
-            {onboarding ? (
+            {onboarding && onboarding.options.length > 0 ? (
               <Button
                 size="sm"
                 variant="secondary"

@@ -15,7 +15,7 @@ export default function BorrowerDashboard() {
   const atRisk = loans.filter((l) => l.watchlist !== "Green").length;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4" data-tour="borrower-desk">
       <header className="zf-page-head">
         <div>
           <h1 className="zf-h1">My loans</h1>
@@ -40,7 +40,7 @@ export default function BorrowerDashboard() {
             value: applications.filter((a) => a.status !== "Decided").length,
             href: "/applications",
           },
-          { label: "Watch", value: atRisk, tone: atRisk ? "warn" : "ok", href: "/early-warning" },
+          { label: "Watch", value: atRisk, tone: atRisk ? "warn" : "ok", href: "/loan-book" },
         ]}
       />
 

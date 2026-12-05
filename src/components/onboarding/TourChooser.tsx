@@ -2,11 +2,10 @@
 
 import { useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
-import { TOUR_OPTIONS } from "@/lib/onboarding";
 import { useOnboarding } from "./OnboardingContext";
 
 export default function TourChooser() {
-  const { phase, startTour, skip } = useOnboarding();
+  const { phase, startTour, skip, options } = useOnboarding();
   const panelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -20,7 +19,7 @@ export default function TourChooser() {
     return () => document.removeEventListener("keydown", onKey);
   }, [phase, skip]);
 
-  if (phase !== "chooser") return null;
+  if (phase !== "chooser" || options.length === 0) return null;
 
   return (
     <div className="fixed inset-0 z-[60] flex overflow-y-auto bg-zf-ink/50 p-4 backdrop-blur-[2px]">
@@ -36,12 +35,12 @@ export default function TourChooser() {
             Choose a tour
           </h2>
           <p className="mt-1 text-[13px] leading-relaxed text-zf-muted">
-            About two minutes. Pick a path, or take the full desk walkthrough. Skip anytime — replay from Tour.
+            About two minutes. Pick a path for your role, or take the full walkthrough. Skip anytime — replay from Tour.
           </p>
         </div>
 
         <div className="space-y-2 px-5 py-4 sm:px-6">
-          {TOUR_OPTIONS.map((option) => (
+          {options.map((option) => (
             <button
               key={option.id}
               type="button"
