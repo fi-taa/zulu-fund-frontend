@@ -45,7 +45,7 @@ function LoginForm() {
 
   return (
     <>
-      <form onSubmit={(e) => void submit(e)} className="mt-8 space-y-4 rounded-zf-lg border border-zf-border bg-white p-5 shadow-zf">
+      <form onSubmit={(e) => void submit(e)} className="mt-8 space-y-4 rounded-zf-lg border border-zf-border bg-zf-surface p-5 shadow-zf">
         <div className="space-y-1.5">
           <Label htmlFor="email">Email</Label>
           <Input id="email" type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required />
@@ -68,7 +68,7 @@ function LoginForm() {
           <li>borrower.demo@zulufund.et · Borrower</li>
           <li>credit.demo@zulufund.et · Officer</li>
         </ul>
-        <p className="mt-2 text-xs">Password for all: <code className="rounded bg-white px-1.5 py-0.5 font-mono text-zf-ink">demo-pass</code></p>
+        <p className="mt-2 text-xs">Password for all: <code className="rounded bg-zf-raised px-1.5 py-0.5 font-mono text-zf-ink">demo-pass</code></p>
       </div>
 
       {oidc && (

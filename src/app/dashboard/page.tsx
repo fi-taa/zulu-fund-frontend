@@ -247,7 +247,7 @@ export default function Dashboard() {
       {view === "desk" ? (
         <>
           <div className="grid gap-2 lg:grid-cols-5">
-            <div className="lg:col-span-3">
+            <div className="lg:col-span-3" data-tour="desk">
               <Panel
                 flush
                 title="Your desk"

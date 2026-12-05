@@ -152,7 +152,7 @@ export default function ApplicationDetailPage() {
     <div className="space-y-4">
       <Link href="/applications" className="text-sm font-semibold hover:underline">← Back to the officer queue</Link>
 
-      <header className="sticky top-0 z-20 -mx-1 space-y-3 rounded-zf-lg border border-zf-border bg-white p-4 shadow-zf-md">
+      <header className="sticky top-0 z-20 -mx-1 space-y-3 rounded-zf-lg border border-zf-border bg-zf-surface p-4 shadow-zf-md">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <h1 className="zf-h1 truncate">{app.applicantName} <span className="text-zf-muted">· {app.id}</span></h1>

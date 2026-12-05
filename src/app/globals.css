@@ -35,6 +35,35 @@
   --zf-shadow-md: 0 4px 12px rgba(16, 36, 31, 0.08), 0 1px 3px rgba(16, 36, 31, 0.05);
 }
 
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --zf-bg: #0c1412;
+  --zf-surface: #14201c;
+  --zf-raised: #1b2a25;
+  --zf-ink: #e7f0ec;
+  --zf-muted: #9bb0a7;
+  --zf-faint: #7a9087;
+  --zf-border: #243832;
+  --zf-border-strong: #355048;
+  --zf-action: #2dd4bf;
+  --zf-action-hover: #5eead4;
+  --zf-action-ink: #042f2e;
+  --zf-action-soft: #134e4a;
+  --zf-action-soft-ink: #99f6e4;
+  --zf-warn: #fbbf24;
+  --zf-warn-soft: #422006;
+  --zf-warn-ink: #fde68a;
+  --zf-danger: #f87171;
+  --zf-danger-soft: #450a0a;
+  --zf-danger-ink: #fecaca;
+  --zf-ok: #4ade80;
+  --zf-ok-soft: #052e16;
+  --zf-ok-ink: #bbf7d0;
+  --zf-ring: #2dd4bf;
+  --zf-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 1px 3px rgba(0, 0, 0, 0.25);
+  --zf-shadow-md: 0 4px 16px rgba(0, 0, 0, 0.4), 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
 @layer base {
   body {
     @apply bg-zf-bg text-zf-ink antialiased font-sans;
@@ -150,4 +179,10 @@
   .zf-eyebrow {
     @apply text-xs font-bold uppercase tracking-[0.14em] text-zf-action;
   }
+}
+
+.zf-tour-highlight {
+  position: relative;
+  z-index: 61 !important;
+  border-radius: var(--zf-radius);
 }

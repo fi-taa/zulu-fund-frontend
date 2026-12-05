@@ -115,7 +115,7 @@ export default function LoanDetailPage() {
   return (
     <div className="space-y-4">
       <Link href="/loan-book" className="text-sm font-semibold hover:underline">← Back to the loan book</Link>
-      <header className={`sticky top-0 z-20 space-y-3 rounded-zf-lg border border-zf-border bg-white/95 p-4 shadow-sm backdrop-blur ${loan.watchlist === "Red" ? "border-l-4 border-l-zf-danger" : loan.watchlist === "Amber" ? "border-l-4 border-l-zf-warn" : ""}`}>
+      <header className={`sticky top-0 z-20 space-y-3 rounded-zf-lg border border-zf-border bg-zf-surface/95 p-4 shadow-sm backdrop-blur ${loan.watchlist === "Red" ? "border-l-4 border-l-zf-danger" : loan.watchlist === "Amber" ? "border-l-4 border-l-zf-warn" : ""}`}>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <h1 className="zf-h1">{loan.borrowerName} · {loan.id}</h1>

@@ -4,6 +4,9 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import CurrencyToggle from "./CurrencyToggle";
+import ThemeToggle from "./ThemeToggle";
+import AppOnboarding from "./onboarding/AppOnboarding";
+import { useOnboardingOptional } from "./onboarding/OnboardingContext";
 import ApiStatusBanner from "./ApiStatusBanner";
 import JumpToFile from "./JumpToFile";
 import AuthGate from "./AuthGate";
@@ -20,7 +23,7 @@ const PUBLIC_LINKS = [
   { href: "/contact", label: "Contact" },
 ];
 
-type NavItem = { href: string; label: string; icon: string; hint?: string };
+type NavItem = { href: string; label: string; icon: string; hint?: string; tour?: string };
 type NavGroup = { title: string; items: NavItem[] };
 
 /** App navigation, grouped by job — not one flat list. The old header
@@ -30,24 +33,24 @@ type NavGroup = { title: string; items: NavItem[] };
 const APP_GROUPS: NavGroup[] = [
   {
     title: "Overview",
-    items: [{ href: "/dashboard", label: "Dashboard", icon: "grid" }],
+    items: [{ href: "/dashboard", label: "Dashboard", icon: "grid", tour: "dashboard" }],
   },
   {
     title: "Lending",
     items: [
-      { href: "/applications", label: "Applications", icon: "file", hint: "Officer queue" },
+      { href: "/applications", label: "Applications", icon: "file", hint: "Officer queue", tour: "applications" },
       { href: "/sizer", label: "Loan sizer", icon: "calc" },
       { href: "/documents", label: "Documents", icon: "doc" },
-      { href: "/appraisals", label: "Appraisals", icon: "home" },
+      { href: "/appraisals", label: "Appraisals", icon: "home", tour: "appraisals" },
       { href: "/appraisals/comparables", label: "Comparables", icon: "compare" },
     ],
   },
   {
     title: "Portfolio",
     items: [
-      { href: "/loan-book", label: "Loan book", icon: "book" },
+      { href: "/loan-book", label: "Loan book", icon: "book", tour: "loan-book" },
       { href: "/payments", label: "Payments", icon: "card" },
-      { href: "/early-warning", label: "Early warning", icon: "alert" },
+      { href: "/early-warning", label: "Early warning", icon: "alert", tour: "early-warning" },
       { href: "/alerts", label: "Alerts", icon: "bell" },
     ],
   },
@@ -200,6 +203,7 @@ function SidebarContent({ pathname, unread, onNavigate }: { pathname: string; un
                       onClick={onNavigate}
                       aria-current={active ? "page" : undefined}
                       title={item.hint ?? item.label}
+                      data-tour={item.tour}
                       className={cn(
                         "group flex items-center gap-2.5 rounded-zf px-2.5 py-1.5 text-sm font-medium transition duration-150",
                         active
@@ -271,7 +275,7 @@ export default function Nav({ children }: { children: React.ReactNode }) {
           "z-40 border-b",
           mktWash
             ? "absolute inset-x-0 top-0 border-white/15 bg-transparent"
-            : "sticky top-0 border-zf-border bg-white/95 backdrop-blur-md",
+            : "sticky top-0 border-zf-border bg-zf-surface/95 backdrop-blur-md",
         )}
       >
         <div className="mx-auto flex max-w-6xl items-center gap-4 px-4 py-3 sm:px-6">
@@ -301,6 +305,7 @@ export default function Nav({ children }: { children: React.ReactNode }) {
             })}
           </nav>
           <div className="ml-auto flex items-center gap-2">
+            {!mktWash ? <ThemeToggle compact /> : null}
             {mktWash ? (
               <>
                 <Link
@@ -370,6 +375,7 @@ export default function Nav({ children }: { children: React.ReactNode }) {
   }
 
   const crumbs = breadcrumbs(pathname);
+  const onboarding = useOnboardingOptional();
   return (
     <div className="flex min-h-screen">
       {/* Desktop sidebar */}
@@ -411,6 +417,17 @@ export default function Nav({ children }: { children: React.ReactNode }) {
             <div className="hidden sm:block">
               <JumpToFile compact />
             </div>
+            {onboarding ? (
+              <Button
+                size="sm"
+                variant="secondary"
+                className="hidden h-8 sm:inline-flex"
+                onClick={() => onboarding.openChooser()}
+              >
+                Tour
+              </Button>
+            ) : null}
+            <ThemeToggle compact />
             <Link
               href="/notifications"
               aria-label={`Notifications, ${unread} unread`}
@@ -438,6 +455,7 @@ export default function Nav({ children }: { children: React.ReactNode }) {
         </main>
         <Footer />
       </div>
+      <AppOnboarding />
     </div>
   );
 }

@@ -47,7 +47,7 @@ export default function JumpToFile({ compact = false }: { compact?: boolean }) {
   }, []);
 
   return (
-    <div ref={root} className={`relative ${compact ? "w-44 md:w-56" : "w-full max-w-sm"}`}>
+    <div ref={root} data-tour="search-bar" className={`relative ${compact ? "w-44 md:w-56" : "w-full max-w-sm"}`}>
       <label className="sr-only" htmlFor="jump-to-file">Jump to file</label>
       <Input
         id="jump-to-file"
