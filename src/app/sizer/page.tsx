@@ -46,7 +46,7 @@ export default function SizerPage() {
       <header className="zf-page-head">
         <div>
           <h1 className="zf-h1">Loan sizer</h1>
-          <p className="zf-lede">Amortising terms with optional grace — illustrative rates only, not an offer.</p>
+          <p className="zf-lede">Amortising terms with an optional grace period.</p>
         </div>
       </header>
 

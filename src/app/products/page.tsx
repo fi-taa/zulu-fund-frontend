@@ -18,7 +18,7 @@ export default function ProductsPage() {
       <header className="zf-page-head">
         <div>
           <h1 className="zf-h1">Loan products</h1>
-          <p className="zf-lede">Project, working capital, SME, lease — illustrative rates only.</p>
+          <p className="zf-lede">Project, working capital, SME and lease.</p>
         </div>
         <Button asChild size="sm">
           <Link href="/products/new">New product</Link>

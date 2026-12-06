@@ -13,7 +13,7 @@ import { financedPrincipal, ltv } from "@/lib/loan-math";
 import type { Application, Appraisal, Loan } from "@/lib/types";
 
 /**
- * Credit-desk triage — inspired by Meridian OS (deal-first),
+ * Credit-desk triage, inspired by Meridian OS (deal-first),
  * JJAM severity ladders, Orbit command-center heartbeat, Incursa dense queues.
  * Not a KPI-card wall.
  */
@@ -53,7 +53,7 @@ const BANDS: {
   {
     id: "decide",
     label: "Decide",
-    question: "Appraisal Done · docs complete — commit",
+    question: "Appraisal Done · docs complete, commit",
     tint: "bg-[color-mix(in_srgb,var(--zf-action-soft)_40%,var(--zf-surface))]",
     head: "text-zf-action-soft-ink",
   },
@@ -249,14 +249,14 @@ function buildDesk(
       });
     } else {
       amberWatch += 1;
-      // Amber sits under critical pressure but below Red — keep in critical band as lower urgency
+      // Amber sits under critical pressure but below Red; keep in critical band as lower urgency
       counts.critical += 1;
       rows.push({
         id: `amber-${l.id}`,
         band: "critical",
         title: l.borrowerName,
         fileId: l.id,
-        reason: latestNextAction(l.notes) ?? l.watchReasons[0] ?? "Watch — delayed payment",
+        reason: latestNextAction(l.notes) ?? l.watchReasons[0] ?? "Watch: delayed payment",
         href: `/loans/${l.id}`,
         actionLabel: "Review",
         badge: l.watchlist,
@@ -598,7 +598,7 @@ export default function Dashboard() {
                     </Button>
                   </div>
                 ) : (
-                  <p className="text-[13px] text-zf-muted">Nothing queued — take a breath.</p>
+                  <p className="text-[13px] text-zf-muted">Nothing queued. Take a breath.</p>
                 )}
               </Rail>
 

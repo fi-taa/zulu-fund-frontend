@@ -11,6 +11,7 @@ import ApiStatusBanner from "./ApiStatusBanner";
 import JumpToFile from "./JumpToFile";
 import AuthGate from "./AuthGate";
 import SessionBar from "./SessionBar";
+import { SiteFooter, SiteHeader } from "./marketing/SiteChrome";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 import { useStore } from "@/lib/store";
@@ -200,9 +201,6 @@ function SidebarContent({
     <div className="flex h-full flex-col">
       <div className="border-b border-zf-border px-4 pb-4 pt-4">
         <Logo />
-        <p className="mt-3 rounded-zf bg-zf-action-soft px-3 py-2 text-xs leading-relaxed text-zf-action-soft-ink">
-          Decide · appraise · watch — one continuous file.
-        </p>
       </div>
       <nav aria-label="Zulu Fund app" className="flex-1 overflow-y-auto px-3 py-3">
         {groups.map((group) => (
@@ -243,9 +241,6 @@ function SidebarContent({
           </div>
         ))}
       </nav>
-      <div className="border-t border-zf-border px-4 py-3 text-[11px] leading-relaxed text-zf-faint">
-        MVP only — all people, projects and amounts are fictional. No DBE endorsement is claimed.
-      </div>
     </div>
   );
 }
@@ -265,7 +260,6 @@ function breadcrumbs(pathname: string) {
 export default function Nav({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [publicMenuOpen, setPublicMenuOpen] = useState(false);
   const { notifications, user } = useStore();
   const unread = notifications.filter((n) => !n.read).length;
   if (isAuthRoute(pathname)) {
@@ -290,108 +284,16 @@ export default function Nav({ children }: { children: React.ReactNode }) {
     const darkHero = mktWash && pathname !== "/features";
     return (
       <div className={mktWash ? "mkt-light" : undefined}>
-      <header
-        className={cn(
-          "z-40 border-b",
-          darkHero
-            ? "absolute inset-x-0 top-0 border-white/15 bg-transparent"
-            : mktWash
-              ? "sticky top-0 border-slate-200 bg-white/95 backdrop-blur-md"
-              : "sticky top-0 border-zf-border bg-zf-surface/95 backdrop-blur-md",
-        )}
-      >
-        <div className="mx-auto flex max-w-[1240px] items-center gap-4 px-4 py-3 sm:px-6 lg:px-8">
-          <Logo onHero={darkHero} />
-          <nav aria-label="About Zulu Fund" className="ml-2 hidden items-center gap-0.5 lg:flex">
-            {PUBLIC_LINKS.filter((l) => l.href !== "/").map((l) => {
-              const active = isActive(pathname, l.href);
-              return (
-                <Link
-                  key={l.href}
-                  href={l.href}
-                  aria-current={active ? "page" : undefined}
-                  className={cn(
-                    "rounded-zf px-3 py-2 text-sm font-medium transition",
-                    darkHero
-                      ? active
-                        ? "bg-white/15 text-white"
-                        : "text-white/90 hover:bg-white/10 hover:text-white"
-                      : active
-                        ? "bg-zf-action-soft text-zf-action-soft-ink"
-                        : "text-zf-muted hover:bg-zf-raised hover:text-zf-ink",
-                  )}
-                >
-                  {l.label}
-                </Link>
-              );
-            })}
-          </nav>
-          <div className="ml-auto flex items-center gap-2">
-            {!mktWash ? <ThemeToggle compact /> : null}
-            {darkHero ? (
-              <>
-                <Link
-                  href={user ? "/dashboard" : "/login"}
-                  className="hidden text-sm font-medium text-white/85 transition hover:text-white sm:inline-flex"
-                >
-                  {user ? "Dashboard" : "Sign in"}
-                </Link>
-                <Button asChild size="sm" className="hidden rounded-full bg-[#d8f2e8] text-zf-action-soft-ink hover:bg-white sm:inline-flex">
-                  <Link href={user ? "/dashboard" : "/login"}>{user ? "Open product" : "Open Zulu Fund"}</Link>
-                </Button>
-              </>
-            ) : (
-              <Button asChild size="sm" className="hidden sm:inline-flex">
-                <Link href={user ? "/dashboard" : "/login"}>{user ? "Open product →" : "Open Zulu Fund →"}</Link>
-              </Button>
-            )}
-            <button
-              type="button"
-              className={cn(
-                "rounded-zf border p-2 lg:hidden",
-                darkHero ? "border-white/35 text-white" : "border-zf-border-strong text-zf-ink",
-              )}
-              aria-expanded={publicMenuOpen}
-              aria-label={publicMenuOpen ? "Close menu" : "Open menu"}
-              onClick={() => setPublicMenuOpen((v) => !v)}
-            >
-              <span aria-hidden="true" className="block w-5 text-center text-lg leading-none">{publicMenuOpen ? "✕" : "☰"}</span>
-            </button>
-          </div>
-        </div>
-        {publicMenuOpen && (
-          <div className={cn("border-t px-4 py-3 lg:hidden", darkHero ? "border-white/15 bg-[#062e2a]/95" : "border-zf-border bg-zf-surface")}>
-            <nav aria-label="About Zulu Fund (mobile)" className="flex flex-col gap-1">
-              {PUBLIC_LINKS.filter((l) => l.href !== "/").map((l) => (
-                <Link
-                  key={l.href}
-                  href={l.href}
-                  onClick={() => setPublicMenuOpen(false)}
-                  className={cn(
-                    "rounded-zf px-3 py-2 text-sm font-medium",
-                    darkHero
-                      ? isActive(pathname, l.href) ? "bg-white/15 text-white" : "text-teal-50"
-                      : isActive(pathname, l.href) ? "bg-zf-action-soft text-zf-action-soft-ink" : "text-zf-ink",
-                  )}
-                >
-                  {l.label}
-                </Link>
-              ))}
-              <Link
-                href={user ? ROLE_HOME[user.role] : "/login"}
-                onClick={() => setPublicMenuOpen(false)}
-                className={cn("rounded-zf px-3 py-2 text-sm font-semibold sm:hidden", darkHero ? "text-white" : "text-zf-action")}
-              >
-                {user ? "Open MVP →" : "Sign in →"}
-              </Link>
-            </nav>
-          </div>
-        )}
-      </header>
+      <SiteHeader
+        pathname={pathname}
+        darkHero={darkHero}
+        signedIn={Boolean(user)}
+        appHref={user ? ROLE_HOME[user.role] : "/login"}
+      />
       <main className={mktWash ? "w-full flex-1" : "mx-auto w-full max-w-6xl flex-1 px-4 py-10 sm:px-6"}>
         <AuthGate>{children}</AuthGate>
       </main>
-      <Footer variant="site" />
+      <SiteFooter />
       </div>
     );
   }
@@ -483,65 +385,13 @@ export default function Nav({ children }: { children: React.ReactNode }) {
   );
 }
 
-function Footer({ variant = "app" }: { variant?: "site" | "app" }) {
-  const powered = (
-    <a
-      href="https://zulu-tech.com"
-      className="font-semibold text-zf-action hover:underline"
-    >
-      Powered by Zulu Tech
-    </a>
-  );
-
-  if (variant === "app") {
-    return (
-      <footer className="border-t border-zf-border bg-zf-surface">
-        <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-4 text-xs leading-relaxed text-zf-faint sm:flex-row sm:items-center sm:justify-between sm:px-6">
-          <p>
-            <strong className="text-zf-ink">Zulu Fund</strong>
-          </p>
-          {powered}
-        </div>
-      </footer>
-    );
-  }
-
+function Footer() {
   return (
     <footer className="border-t border-zf-border bg-zf-surface">
-      <div className="mx-auto grid max-w-[1240px] gap-10 px-4 py-12 sm:px-6 lg:px-8 md:grid-cols-[minmax(0,1.3fr)_repeat(2,minmax(0,0.7fr))] md:gap-8">
-        <div>
-          <p className="text-base font-semibold text-zf-ink">Zulu Fund</p>
-          <p className="mt-3 max-w-sm text-sm leading-relaxed text-zf-muted">
-            Lending operations for project finance, working capital and SME lease. One file from the application through appraisal, decision and early warning.
-          </p>
-          <p className="mt-4 text-sm">{powered}</p>
-        </div>
-        <nav aria-label="Footer">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-zf-faint">Product</p>
-          <ul className="mt-2 space-y-0.5 text-sm">
-            {PUBLIC_LINKS.filter((l) => l.href !== "/").map((l) => (
-              <li key={l.href}>
-                <Link href={l.href} className="inline-block py-1.5 text-zf-muted hover:text-zf-ink">
-                  {l.label}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
-        <nav aria-label="Account">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-zf-faint">Account</p>
-          <ul className="mt-2 space-y-0.5 text-sm">
-            <li>
-              <Link href="/login" className="inline-block py-1.5 text-zf-muted hover:text-zf-ink">Sign in</Link>
-            </li>
-            <li>
-              <Link href="/signup" className="inline-block py-1.5 text-zf-muted hover:text-zf-ink">Create account</Link>
-            </li>
-            <li>
-              <Link href="/help" className="inline-block py-1.5 text-zf-muted hover:text-zf-ink">Help</Link>
-            </li>
-          </ul>
-        </nav>
+      <div className="mx-auto flex max-w-7xl px-4 py-4 text-xs sm:px-6">
+        <a href="https://zulu-tech.com" className="font-semibold text-zf-action hover:underline">
+          Powered by Zulu Tech
+        </a>
       </div>
     </footer>
   );

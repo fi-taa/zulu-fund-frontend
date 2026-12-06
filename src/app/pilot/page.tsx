@@ -171,7 +171,7 @@ export default function PilotPage() {
           <ul className="list-disc space-y-2 pl-5">
             <li><strong className="text-zf-ink">Paper / manual records:</strong> data quality and extraction time are the biggest schedule risk.</li>
             <li><strong className="text-zf-ink">Branch variation:</strong> the pilot branch may not represent the network.</li>
-            <li><strong className="text-zf-ink">Rules move:</strong> rates were raised in Jan 2025 and deregulated in Jan 2026 (Directive NBE/INT/13/2026), confirm live rates at immersion. MVP rates are illustrative only.</li>
+            <li><strong className="text-zf-ink">Rules move:</strong> rates were raised in Jan 2025 and deregulated in Jan 2026 (Directive NBE/INT/13/2026). Confirm current rates at immersion.</li>
             <li><strong className="text-zf-ink">Scope creep into core banking:</strong> a single Dec 2026 report (unconfirmed) mentions a core upgrade and online project monitoring; we integrate with that shift, we do not propose replacing it.</li>
           </ul>
         </Panel>

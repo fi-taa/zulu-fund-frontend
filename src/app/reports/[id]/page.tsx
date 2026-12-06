@@ -30,7 +30,7 @@ export default function ReportDetailPage() {
       <header className="zf-page-head">
         <div>
           <h1 className="zf-h1">{report.title}</h1>
-          <p className="zf-lede">Period {report.period} · MVP report — figures are the fictional MVP portfolio.</p>
+          <p className="zf-lede">Period {report.period}</p>
         </div>
       </header>
       <dl className="zf-card grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

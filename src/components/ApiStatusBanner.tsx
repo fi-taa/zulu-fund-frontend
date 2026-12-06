@@ -33,9 +33,9 @@ export default function ApiStatusBanner() {
           <p className="mx-auto flex max-w-7xl flex-wrap items-center justify-center gap-x-2 gap-y-1 text-center text-[13px] leading-relaxed text-zf-warn-ink">
             <span className="inline-flex items-center gap-1.5 font-semibold">
               <span className="h-2 w-2 rounded-full bg-zf-warn" aria-hidden="true" />
-              MVP mode
+              Offline
             </span>
-            <span>Server not reachable ({API_URL}) — showing MVP seed data; changes won&apos;t be saved.</span>
+            <span>Server not reachable ({API_URL}). Changes will not be saved until it is back.</span>
             <span className="text-zf-warn-ink/80">
               Start with <code className="rounded-zf-sm bg-white/70 px-1.5 py-0.5 font-mono text-xs">cd backend &amp;&amp; uvicorn main:app --reload --port 8000</code> then refresh.
             </span>

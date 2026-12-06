@@ -186,7 +186,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         saveDemoCache(localStorage, { applications: scopedApps, appraisals: aprs, loans: scopedLoans });
       }
     } catch (e) {
-      setApiError(e instanceof Error ? `${e.message} — showing local MVP seed data` : "Zulu Fund server unavailable — showing MVP seed data");
+      setApiError(e instanceof Error ? e.message : "Zulu Fund server unavailable");
       // Fallback: localStorage cache (v2, or a v1 cache migrated in place
       // — see src/lib/cache-migration.ts), else the seeded demo data.
       const cached = loadDemoCache(localStorage);

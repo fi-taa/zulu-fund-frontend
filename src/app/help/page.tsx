@@ -1,13 +1,12 @@
 import Link from "next/link";
 
 const FAQS = [
-  ["Is this a real bank?", "No. Zulu Fund is an MVP by Zulu Tech PLC. Every person, project, amount and payment is fictional, and nothing here makes a real lending decision."],
   ["What is DBE?", "The Development Bank of Ethiopia — Ethiopia's state-owned specialised development finance institution (est. 1909), headquartered in Kazanchis, Addis Ababa. It lends medium- and long-term to viable projects in priority sectors: commercial agriculture, agro-processing, manufacturing, mining, and SME lease financing."],
   ["Why is there no pricing page?", "DBE is an institution, not a retail customer. Instead of consumer prices, Zulu Fund proposes a pilot and an institutional model — annual licence, per-loan fee, or blended — agreed after the pilot."],
   ["How does the loan sizer work?", "Standard amortising-loan maths: payment = P·r(1+r)^n / ((1+r)^n − 1). A grace period is interest-only while the project is built. The same calculation runs on the Zulu Fund server."],
   ["Why is a decision blocked?", "A decision needs the linked appraisal to be Done first. That is deliberate: no decision should rest on an unfinished valuation."],
   ["What puts a loan on the watchlist?", "One missed payment → Amber. Two or more → Red. Income drops and appraisal value below the loan balance are also flagged, with a named next action."],
-  ["What if the server is down?", "The MVP still opens on seed data, with a banner. Start the server and refresh to save changes."],
+  ["What if the server is down?", "The app still opens, with a banner. Start the server and refresh to save changes."],
   ["Where do I start?", "Open the dashboard, then Abebe Tesfaye (ZT-1001) — documents complete, appraisal Done, ready to decide."],
 ];
 

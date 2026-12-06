@@ -418,8 +418,8 @@ export const DEMO_LOANS: Loan[] = [
     watchlist: "Red",
     watchReasons: [
       "Two missed payments",
-      "Income drop entered manually — borrower reports reduced hours",
-      "Production delayed — machinery delivered, first orders not yet delivered",
+      "Income drop entered manually: borrower reports reduced hours",
+      "Production delayed: machinery delivered, first orders not yet delivered",
     ],
     notes: [
       {

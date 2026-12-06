@@ -7,7 +7,7 @@ import { SegmentedControl } from "@/components/ui/segmented-control";
 export default function CurrencyToggle() {
   const { currency, setCurrency, settings } = useStore();
   return (
-    <div className="flex items-center gap-2" title={`MVP rate: 1 USD = ${settings.usdRate} ETB`}>
+    <div className="flex items-center gap-2" title={`1 USD = ${settings.usdRate} ETB`}>
       <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-zf-muted">Currency</span>
       <SegmentedControl
         ariaLabel="Currency"

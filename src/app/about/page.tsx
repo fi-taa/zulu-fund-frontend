@@ -12,7 +12,7 @@ import Link from "next/link";
 export const metadata: Metadata = {
   title: "About Zulu Fund | Lending operations software by Zulu Tech PLC",
   description:
-    "Zulu Fund brings lending operations, project assessments, financing decisions and risk monitoring together in one platform. Developed by Zulu Tech PLC in Addis Ababa, Ethiopia.",
+    "Zulu Fund brings lending operations, project assessments, financing decisions and risk monitoring together in one platform.",
 };
 
 const ZULU_TECH_URL = "https://www.zulu-tech.com";
@@ -291,10 +291,6 @@ export default function AboutPage() {
             <p className="max-w-xl text-lg leading-relaxed text-emerald-100/85">
               Zulu Fund brings lending operations, project assessments, financing decisions, and risk monitoring together
               in one connected digital platform.
-            </p>
-            <p className="flex items-center gap-2 text-sm text-emerald-100/65">
-              {icons.pin}
-              Developed by Zulu Tech PLC in Addis Ababa, Ethiopia.
             </p>
             <div className="flex flex-wrap gap-3.5 pt-2">
               <Link

@@ -32,7 +32,7 @@ export default function NewProductPage() {
       <Link href="/products" className="text-sm font-semibold hover:underline">← Back to products</Link>
       <header>
         <h1 className="zf-h1">New loan product</h1>
-        <p className="zf-lede">Saved to the Zulu Fund server. MVP only. Rates entered here are illustrative only — actual rates are set by DBE policy and confirmed with DBE at immersion.</p>
+        <p className="zf-lede">Saved to the Zulu Fund server.</p>
       </header>
       <section className="zf-card">
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

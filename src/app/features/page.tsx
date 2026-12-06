@@ -538,7 +538,7 @@ export default function FeaturesPage() {
             <div className="max-w-xl space-y-3">
               <h2 className="font-display text-3xl font-medium tracking-tight text-white sm:text-4xl">Open the working product</h2>
               <p className="text-base leading-relaxed text-[#D1FAE5]/85">
-                Sign in to applications, appraisals, the loan book and early warning, on fictional seed data.
+                Sign in to applications, appraisals, the loan book and early warning.
               </p>
             </div>
             <div className="flex shrink-0 flex-wrap items-center gap-3.5">

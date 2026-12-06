@@ -64,6 +64,14 @@ const config: Config = {
           from: { transform: "scale(1.06)" },
           to: { transform: "scale(1)" },
         },
+        "zf-swap": {
+          from: { opacity: "0", transform: "translateY(8px)" },
+          to: { opacity: "1", transform: "translateY(0)" },
+        },
+        "zf-float": {
+          "0%, 100%": { transform: "translateY(0)" },
+          "50%": { transform: "translateY(-6px)" },
+        },
         "zf-indeterminate": {
           "0%": { transform: "translateX(-100%)" },
           "100%": { transform: "translateX(350%)" },
@@ -73,6 +81,8 @@ const config: Config = {
         "mkt-rise": "mkt-rise 0.7s cubic-bezier(0.16, 1, 0.3, 1) both",
         "mkt-fade": "mkt-fade 0.9s ease-out both",
         "mkt-drift": "mkt-drift 18s cubic-bezier(0.16, 1, 0.3, 1) both",
+        "zf-swap": "zf-swap 0.45s cubic-bezier(0.16, 1, 0.3, 1) both",
+        "zf-float": "zf-float 7s ease-in-out infinite",
         "zf-indeterminate": "zf-indeterminate 1.1s ease-in-out infinite",
       },
       borderRadius: {

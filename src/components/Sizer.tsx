@@ -119,7 +119,7 @@ export default function Sizer({
   return (
     <section className="zf-card" aria-label="Instant loan sizer">
       <h2 className="text-lg font-semibold">Instant loan sizer</h2>
-      <p className="text-xs text-zf-muted">Standard amortising-loan formula. DBE project loans may include a grace period (interest-only while the project is built). All figures below come from the same amortisation schedule. MVP figures only — not an offer.</p>
+      <p className="text-xs text-zf-muted">Standard amortising-loan formula. A grace period is interest-only while the project is built. All figures below come from the same schedule.</p>
       {warnings.length > 0 && (
         <div className="mt-2 rounded-md bg-zf-warn-soft p-3 text-sm text-zf-warn-ink" role="alert">
           <p className="font-semibold">Check these inputs:</p>

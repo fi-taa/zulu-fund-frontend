@@ -61,7 +61,7 @@ export default function ApplicationDetailPage() {
   if (!app) {
     return (
       <div className="space-y-4">
-        <EmptyState title="Application not found" body={`No application with ID ${params.id} exists in the MVP seed data.`} />
+        <EmptyState title="Application not found" body={`No application with ID ${params.id}.`} />
         <Link href="/applications" className="font-semibold hover:underline">← Back to the officer queue</Link>
       </div>
     );
