@@ -36,9 +36,13 @@ export default function ApiStatusBanner() {
               Offline
             </span>
             <span>Server not reachable ({API_URL}). Changes will not be saved until it is back.</span>
-            <span className="text-zf-warn-ink/80">
-              Start with <code className="rounded-zf-sm bg-white/70 px-1.5 py-0.5 font-mono text-xs">cd backend &amp;&amp; uvicorn main:app --reload --port 8000</code> then refresh.
-            </span>
+            {API_URL.includes("localhost") || API_URL.includes("127.0.0.1") ? (
+              <span className="text-zf-warn-ink/80">
+                Start with <code className="rounded-zf-sm bg-white/70 px-1.5 py-0.5 font-mono text-xs">cd backend &amp;&amp; uvicorn main:app --reload --port 8000</code> then refresh.
+              </span>
+            ) : (
+              <span className="text-zf-warn-ink/80">Refresh after the API is back, or sign in again if your session expired.</span>
+            )}
           </p>
         </div>
       )}
