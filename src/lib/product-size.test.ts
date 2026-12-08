@@ -1,4 +1,9 @@
-import { sizeDealAgainstProduct, sizeAllProducts, productMidRate } from "./product-size";
+import {
+  sizeDealAgainstProduct,
+  sizeAllProducts,
+  productMidRate,
+  rankProductOptions,
+} from "./product-size";
 import type { LoanProduct } from "./types";
 
 const project: LoanProduct = {
@@ -80,5 +85,39 @@ describe("product-size", () => {
     const opts = sizeAllProducts(abebe, [project, inactive]);
     expect(opts).toHaveLength(1);
     expect(opts[0].productId).toBe("PRD-PROJECT");
+  });
+
+  it("without preferred structure, products use their own term/grace/rate", () => {
+    const deal = {
+      amount: 1200000,
+      down: 300000,
+      propertyValue: 1500000,
+      monthlyIncome: 85000,
+    };
+    const p = sizeDealAgainstProduct(deal, project, { maxAffordabilityPct: 50 });
+    const l = sizeDealAgainstProduct(deal, lease, { maxAffordabilityPct: 50 });
+    expect(p.termYears).toBe(15);
+    expect(p.graceYears).toBe(3);
+    expect(p.rate).toBe(10);
+    expect(l.termYears).toBe(7);
+    expect(l.graceYears).toBe(0);
+    expect(l.rate).toBe(13);
+    expect(p.paymentAfterGrace).not.toBe(l.paymentAfterGrace);
+  });
+
+  it("rankProductOptions puts fits with lowest payment first", () => {
+    const opts = sizeAllProducts(
+      {
+        amount: 1200000,
+        down: 300000,
+        propertyValue: 1500000,
+        monthlyIncome: 85000,
+      },
+      [lease, project],
+      { maxAffordabilityPct: 50 },
+    );
+    const ranked = rankProductOptions(opts);
+    expect(ranked[0].allPass).toBe(true);
+    expect(ranked[0].paymentAfterGrace).toBeLessThanOrEqual(ranked[1].paymentAfterGrace);
   });
 });

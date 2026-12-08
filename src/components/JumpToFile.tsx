@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useStore } from "@/lib/store";
 import { Input } from "@/components/ui/input";
+import { fileHref, loanFileHref } from "@/lib/file-href";
 
 export default function JumpToFile({ compact = false }: { compact?: boolean }) {
   const { applications, loans } = useStore();
@@ -18,11 +19,15 @@ export default function JumpToFile({ compact = false }: { compact?: boolean }) {
     const apps = applications
       .filter((a) => a.id.toLowerCase().includes(needle) || a.applicantName.toLowerCase().includes(needle))
       .slice(0, 5)
-      .map((a) => ({ href: `/applications/${a.id}`, label: `${a.applicantName} · ${a.id}`, kind: "Application" }));
+      .map((a) => ({ href: fileHref(a.id), label: `${a.applicantName} · ${a.id}`, kind: "File" }));
     const lns = loans
       .filter((l) => l.id.toLowerCase().includes(needle) || l.borrowerName.toLowerCase().includes(needle))
       .slice(0, 5)
-      .map((l) => ({ href: `/loans/${l.id}`, label: `${l.borrowerName} · ${l.id}`, kind: "Loan" }));
+      .map((l) => ({
+        href: loanFileHref(l, l.watchlist === "Green" ? "repay" : "watch"),
+        label: `${l.borrowerName} · ${l.id} → ${l.applicationId}`,
+        kind: "Booked",
+      }));
     return [...apps, ...lns].slice(0, 8);
   }, [q, applications, loans]);
 

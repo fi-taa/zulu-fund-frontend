@@ -11,6 +11,7 @@ import MetricStrip from "@/components/MetricStrip";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import type { Watchlist } from "@/lib/types";
 import LoadingSkeleton from "@/components/LoadingSkeleton";
+import { loanFileHref } from "@/lib/file-href";
 
 const STAGES: Watchlist[] = ["Green", "Amber", "Red"];
 
@@ -51,7 +52,7 @@ export default function LoanBookPage() {
         <div>
           <h1 className="zf-h1">Loan book</h1>
           <p className="zf-lede">
-            {loans.length} loans · {formatMoney(portfolio)} booked · watchlist re-derives from missed payments
+            {loans.length} booked facilities · opens the continuous file on Repay · {formatMoney(portfolio)} portfolio
           </p>
         </div>
         <SegmentedControl
@@ -88,7 +89,7 @@ export default function LoanBookPage() {
               const action = l.notes[l.notes.length - 1]?.nextAction ?? l.watchReasons[0];
               return (
                 <Link
-                  href={`/loans/${l.id}`}
+                  href={loanFileHref(l, l.watchlist === "Green" ? "repay" : "watch")}
                   className={`block rounded-zf border border-zf-border bg-zf-surface p-3 shadow-zf transition duration-150 hover:border-zf-action/40 hover:bg-zf-action-soft/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zf-action ${
                     l.watchlist === "Red"
                       ? "border-l-4 border-l-zf-danger"

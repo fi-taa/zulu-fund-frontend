@@ -1,13 +1,35 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useStore } from "@/lib/store";
-import { sizeAllProducts, type ProductSizeOption } from "@/lib/product-size";
-import type { LoanProduct } from "@/lib/types";
-import Sizer, { type SizerInputs } from "@/components/Sizer";
-import { Input } from "@/components/ui/input";
+import {
+  affordability,
+  amortizationSchedule,
+  amortisingPayment,
+  financedPrincipal,
+  graceInterestOnlyPayment,
+  ltv,
+  scheduleTotals,
+} from "@/lib/loan-math";
+import {
+  rankProductOptions,
+  sizeAllProducts,
+  type ProductSizeOption,
+} from "@/lib/product-size";
+import { validateSizerInput } from "@/lib/validation";
+import { AmountInput } from "@/components/ui/amount-input";
 import { Label } from "@/components/ui/label";
-import { Button } from "@/components/ui/button";
+
+export interface SizerInputs {
+  principal: number;
+  rate: number;
+  years: number;
+  extra: number;
+  graceYears: number;
+  monthlyPaymentAfterGrace: number;
+  gracePayment: number;
+  totalInterest: number;
+}
 
 export interface SizingSelectPayload {
   productId: string;
@@ -20,6 +42,44 @@ export interface SizingSelectPayload {
   monthlyIncome?: number;
 }
 
+const fieldInput = "h-8 px-2 py-1 text-[13px] shadow-none";
+
+function shortProductName(name: string): string {
+  const cut = name.split(/[/(]/)[0]?.trim() ?? name;
+  return cut.length > 22 ? `${cut.slice(0, 20)}…` : cut;
+}
+
+function Meter({
+  label,
+  valueLabel,
+  fillPct,
+  ok,
+}: {
+  label: string;
+  valueLabel: string;
+  fillPct: number;
+  ok: boolean;
+}) {
+  const width = Math.min(100, Math.max(0, fillPct));
+  return (
+    <div className="space-y-1">
+      <div className="flex items-baseline justify-between gap-2 text-[12px]">
+        <span className="text-zf-muted">{label}</span>
+        <span className={`zf-num font-semibold ${ok ? "text-zf-ok-ink" : "text-zf-danger-ink"}`}>
+          {valueLabel}
+        </span>
+      </div>
+      <div className="h-1.5 overflow-hidden rounded-full bg-zf-raised" aria-hidden>
+        <div
+          className={`h-full rounded-full transition-[width] duration-200 ${ok ? "bg-zf-ok" : "bg-zf-danger"}`}
+          style={{ width: `${width}%` }}
+        />
+      </div>
+    </div>
+  );
+}
+
+/** Dense Malama-craft sizer: options strip → deal/structure → quote. */
 export default function SizingWorkspace({
   amount,
   down,
@@ -52,51 +112,103 @@ export default function SizingWorkspace({
   const [dealDown, setDealDown] = useState(down);
   const [dealProperty, setDealProperty] = useState(propertyValue);
   const [dealIncome, setDealIncome] = useState(monthlyIncome);
+  const [structRate, setStructRate] = useState(rate);
+  const [structYears, setStructYears] = useState(termYears);
+  const [structGrace, setStructGrace] = useState(graceYears);
+  const [extra, setExtra] = useState(0);
+  const [showSchedule, setShowSchedule] = useState(false);
 
   useEffect(() => {
     setDealAmount(amount);
     setDealDown(down);
     setDealProperty(propertyValue);
     setDealIncome(monthlyIncome);
+    setStructRate(rate);
+    setStructYears(termYears);
+    setStructGrace(graceYears);
     if (!sandbox) setLocalProductId(productId ?? null);
-  }, [amount, down, propertyValue, monthlyIncome, productId, sandbox]);
+  }, [amount, down, propertyValue, monthlyIncome, rate, termYears, graceYears, productId, sandbox]);
 
   const selectedId = sandbox ? localProductId : (productId ?? localProductId);
   const activeProducts = useMemo(() => products.filter((p) => p.active), [products]);
+  const selectedProduct = activeProducts.find((p) => p.id === selectedId) ?? null;
 
-  const deal = {
+  // Options use product defaults only — structure tweaks stay on the selected quote.
+  const options = useMemo(
+    () =>
+      rankProductOptions(
+        sizeAllProducts(
+          {
+            amount: dealAmount,
+            down: dealDown,
+            propertyValue: dealProperty,
+            monthlyIncome: dealIncome,
+          },
+          activeProducts,
+          { maxAffordabilityPct: settings.maxAffordabilityPct },
+        ),
+      ),
+    [dealAmount, dealDown, dealProperty, dealIncome, activeProducts, settings.maxAffordabilityPct],
+  );
+  const recommendedId = options.find((o) => o.allPass)?.productId ?? options[0]?.productId ?? null;
+
+  const maxLtv = selectedProduct?.maxLtvPct ?? settings.maxLtvPct;
+  const maxTerm = selectedProduct?.maxTermYears ?? settings.maxTermYears;
+  const maxGrace = selectedProduct?.graceYears ?? 30;
+  const minRate = selectedProduct?.minRatePct ?? 0;
+  const maxRate = selectedProduct?.maxRatePct ?? 100;
+  const equityTarget = selectedProduct?.equityPct ?? 25;
+  const maxAmount = selectedProduct?.maxAmount;
+
+  const principal = financedPrincipal(dealAmount, dealDown);
+  const payment = amortisingPayment(principal, structRate, structYears, structGrace) + extra;
+  const gracePayment = graceInterestOnlyPayment(principal, structRate);
+  const ltvPct = ltv(principal, dealProperty);
+  const affordPct = affordability(payment, dealIncome);
+  const equityPct = dealAmount > 0 ? Math.round((dealDown / dealAmount) * 1000) / 10 : 0;
+  const graceMonths = Math.min(
+    Math.max(0, Math.round(structGrace * 12)),
+    Math.max(0, Math.round(structYears * 12) - 1),
+  );
+  const schedule = useMemo(
+    () => amortizationSchedule(principal, structRate, structYears, extra, structGrace),
+    [principal, structRate, structYears, extra, structGrace],
+  );
+  const totals = useMemo(() => scheduleTotals(schedule), [schedule]);
+  const warnings = validateSizerInput({
     amount: dealAmount,
-    down: dealDown,
+    downPayment: dealDown,
+    rate: structRate,
+    years: structYears,
+    extra,
+    graceYears: structGrace,
     propertyValue: dealProperty,
     monthlyIncome: dealIncome,
-    preferredTermYears: termYears,
-    preferredRatePct: rate,
-    preferredGraceYears: graceYears,
-  };
+  });
+  const ltvPass = ltvPct <= maxLtv;
+  const affordPass = affordPct <= settings.maxAffordabilityPct;
 
-  const options = useMemo(
-    () => sizeAllProducts(deal, activeProducts, { maxAffordabilityPct: settings.maxAffordabilityPct }),
+  useEffect(() => {
+    onInputsChange?.({
+      principal,
+      rate: structRate,
+      years: structYears,
+      extra,
+      graceYears: structGrace,
+      monthlyPaymentAfterGrace: payment,
+      gracePayment,
+      totalInterest: totals.totalInterest,
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [dealAmount, dealDown, dealProperty, dealIncome, termYears, rate, graceYears, activeProducts, settings.maxAffordabilityPct],
-  );
-
-  const selectedProduct: LoanProduct | null =
-    activeProducts.find((p) => p.id === selectedId) ?? null;
-  const selectedOption = options.find((o) => o.productId === selectedId) ?? null;
-  const equityPct = dealAmount > 0 ? Math.round((dealDown / dealAmount) * 1000) / 10 : 0;
-
-  const sizerSeed = selectedOption
-    ? {
-        amount: selectedOption.amount,
-        down: selectedOption.down,
-        rate: selectedOption.rate,
-        term: selectedOption.termYears,
-        grace: selectedOption.graceYears,
-      }
-    : { amount: dealAmount, down: dealDown, rate, term: termYears, grace: graceYears };
+  }, [principal, structRate, structYears, extra, structGrace, payment, gracePayment, totals.totalInterest]);
 
   async function selectOption(opt: ProductSizeOption) {
     setSelecting(opt.productId);
+    setDealAmount(opt.amount);
+    setDealDown(opt.down);
+    setStructRate(opt.rate);
+    setStructYears(opt.termYears);
+    setStructGrace(opt.graceYears);
     const payload: SizingSelectPayload = {
       productId: opt.productId,
       requestedAmount: opt.amount,
@@ -111,181 +223,302 @@ export default function SizingWorkspace({
       if (sandbox || !onSelectOption) setLocalProductId(opt.productId);
       await onSelectOption?.(payload);
       if (!onSelectOption) setLocalProductId(opt.productId);
-      setDealAmount(opt.amount);
-      setDealDown(opt.down);
     } finally {
       setSelecting(null);
     }
   }
 
-  function field(label: string, value: number, onChange: (v: number) => void, step = 1000, hint?: string) {
+  function clampRate(v: number) {
+    if (!selectedProduct) {
+      setStructRate(v);
+      return;
+    }
+    setStructRate(Math.min(Math.max(v, minRate), maxRate));
+  }
+
+  function field(label: string, control: ReactNode, hint?: string) {
     return (
       <div className="min-w-0">
-        <Label className="text-[11px] font-semibold uppercase tracking-[0.04em] text-zf-faint">{label}</Label>
-        <Input
-          type="number"
-          min={0}
-          step={step}
-          value={value}
-          onChange={(e) => onChange(Number(e.target.value) || 0)}
-          className="mt-1.5 h-10 font-semibold tabular-nums"
-        />
-        {hint ? <p className="mt-1 text-[11px] text-zf-faint">{hint}</p> : null}
+        <Label className="text-[11px] font-medium leading-none text-zf-muted">{label}</Label>
+        <div className="mt-1">{control}</div>
+        {hint ? <p className="mt-0.5 text-[10px] leading-tight text-zf-faint">{hint}</p> : null}
       </div>
     );
   }
 
   return (
-    <div className="space-y-5">
-      <header className="flex flex-wrap items-end justify-between gap-3 border-b border-zf-border pb-4">
-        <div className="min-w-0">
-          <h2 className="text-[20px] font-bold tracking-tight text-zf-ink">Size the facility</h2>
-          <p className="mt-1 max-w-xl text-[13px] leading-relaxed text-zf-muted">
-            Set the deal, compare product options, then lock one and refine.
-            {sandbox ? " This sandbox does not write to a file." : " Selecting an option updates this application."}
-          </p>
-        </div>
-        {selectedProduct ? (
-          <p className="rounded-zf bg-zf-action-soft px-3 py-1.5 text-[12px] font-semibold text-zf-action-soft-ink">
-            Working product · {selectedProduct.name}
-          </p>
-        ) : (
-          <p className="rounded-zf bg-zf-raised px-3 py-1.5 text-[12px] font-medium text-zf-muted">
-            No product selected yet
-          </p>
-        )}
-      </header>
-
-      <section
-        aria-label="Deal inputs"
-        className="rounded-zf-lg border border-zf-border bg-zf-surface p-4 shadow-zf"
-      >
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h3 className="text-[14px] font-semibold text-zf-ink">Deal</h3>
-          <p className="text-[12px] text-zf-muted">
-            Equity {equityPct}% of ask · Financed{" "}
-            <span className="zf-num font-semibold text-zf-ink">
-              {formatMoney(Math.max(0, dealAmount - dealDown))}
-            </span>
-          </p>
-        </div>
-        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {field("Requested amount (ETB)", dealAmount, setDealAmount)}
-          {field("Down payment / equity (ETB)", dealDown, setDealDown, 1000, "Borrower’s own contribution")}
-          {field("Property / project value (ETB)", dealProperty, setDealProperty, 1000, "Used for LTV")}
-          {field("Monthly income (ETB)", dealIncome, setDealIncome, 1000, "Affordability check")}
-        </div>
-      </section>
-
-      <section aria-label="Loan options">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h3 className="text-[14px] font-semibold text-zf-ink">Product options</h3>
-          <p className="text-[12px] text-zf-muted">{options.length} active product{options.length === 1 ? "" : "s"}</p>
-        </div>
-
-        {options.length === 0 ? (
-          <p className="mt-3 rounded-zf border border-dashed border-zf-border-strong bg-zf-raised px-4 py-8 text-center text-[13px] text-zf-muted">
-            No active loan products. Activate one under Loan products.
-          </p>
-        ) : (
-          <ul className="mt-3 space-y-2" role="listbox" aria-label="Sized product options">
-            {options.map((opt) => {
-              const selected = opt.productId === selectedId;
-              const failed = opt.checks.filter((c) => !c.pass);
-              return (
-                <li key={opt.productId}>
-                  <button
-                    type="button"
-                    role="option"
-                    aria-selected={selected}
-                    disabled={selecting === opt.productId}
-                    onClick={() => void selectOption(opt)}
-                    className={`group flex w-full flex-col gap-3 rounded-zf-lg border px-4 py-3.5 text-left transition duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zf-ring focus-visible:ring-offset-2 sm:flex-row sm:items-center sm:justify-between ${
-                      selected
-                        ? "border-zf-action bg-zf-action-soft/50 shadow-zf"
-                        : "border-zf-border bg-zf-surface hover:border-zf-border-strong hover:bg-zf-raised"
-                    }`}
-                  >
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span
-                          className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border-2 ${
-                            selected ? "border-zf-action bg-zf-action" : "border-zf-border-strong bg-zf-surface"
-                          }`}
-                          aria-hidden
-                        >
-                          {selected ? <span className="h-1.5 w-1.5 rounded-full bg-white" /> : null}
+    <div className="grid gap-2 lg:grid-cols-[minmax(0,1fr)_minmax(220px,260px)]">
+      <div className="min-w-0 space-y-2">
+        <section
+          aria-label="Product options"
+          className="rounded-zf border border-zf-border bg-zf-surface px-2 py-2"
+        >
+          <div className="mb-1 flex items-baseline justify-between gap-2 px-1">
+            <h2 className="text-[13px] font-semibold text-zf-ink">Options</h2>
+            {sandbox ? <p className="text-[11px] text-zf-muted">Sandbox</p> : null}
+          </div>
+          {options.length === 0 ? (
+            <p className="px-1 text-[12px] text-zf-muted">No active loan products.</p>
+          ) : (
+            <div
+              role="listbox"
+              aria-label="Loan product options"
+              className="flex flex-wrap gap-1"
+            >
+              {options.map((opt) => {
+                const selected = opt.productId === selectedId;
+                const recommended = opt.productId === recommendedId;
+                const shortName = shortProductName(opt.productName);
+                return (
+                  <div key={opt.productId} className="group relative">
+                    <button
+                      type="button"
+                      role="option"
+                      aria-selected={selected}
+                      aria-describedby={`opt-tip-${opt.productId}`}
+                      disabled={selecting === opt.productId}
+                      onClick={() => void selectOption(opt)}
+                      className={`inline-flex max-w-full items-center gap-1.5 rounded-full border px-2.5 py-1 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zf-ring ${
+                        selected
+                          ? "border-zf-action bg-zf-action-soft text-zf-ink"
+                          : "border-zf-border bg-zf-surface text-zf-ink hover:bg-zf-raised"
+                      }`}
+                    >
+                      {recommended ? (
+                        <span className="rounded bg-zf-ok-soft px-1 py-px text-[9px] font-bold uppercase tracking-wide text-zf-ok-ink">
+                          Best
                         </span>
-                        <span className="text-[15px] font-semibold tracking-tight text-zf-ink">{opt.productName}</span>
-                        <span
-                          className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${
-                            opt.allPass ? "bg-zf-ok-soft text-zf-ok-ink" : "bg-zf-warn-soft text-zf-warn-ink"
-                          }`}
-                        >
-                          {opt.allPass ? "Fits rules" : "Needs review"}
-                        </span>
-                      </div>
-                      <p className="mt-1 pl-6 text-[12px] text-zf-muted">
-                        {opt.rate}% · {opt.termYears} years
-                        {opt.graceYears > 0 ? ` · ${opt.graceYears}y grace` : " · no grace"}
-                        {failed.length > 0 ? ` · Check: ${failed.map((f) => f.label).join(", ")}` : ""}
+                      ) : null}
+                      <span className="truncate text-[12px] font-semibold">{shortName}</span>
+                      <span
+                        className={`text-[10px] font-semibold ${
+                          opt.allPass ? "text-zf-ok-ink" : "text-zf-warn-ink"
+                        }`}
+                      >
+                        {opt.allPass ? "Fits" : "Review"}
+                      </span>
+                    </button>
+                    <div
+                      id={`opt-tip-${opt.productId}`}
+                      role="tooltip"
+                      className="pointer-events-none absolute left-0 top-[calc(100%+6px)] z-30 w-[260px] rounded-zf border border-zf-border bg-zf-surface p-2.5 opacity-0 shadow-[0_8px_24px_rgba(0,0,0,0.12)] transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100"
+                    >
+                      <p className="text-[12px] font-semibold text-zf-ink">{opt.productName}</p>
+                      <p className="zf-num mt-1 text-[13px] font-bold text-zf-ink">
+                        {formatMoney(opt.paymentAfterGrace)}
+                        <span className="text-[11px] font-medium text-zf-muted">/mo after grace</span>
                       </p>
+                      <p className="mt-0.5 text-[11px] text-zf-muted">
+                        {opt.rate}% · {opt.termYears}y
+                        {opt.graceYears > 0 ? ` · ${opt.graceYears}y grace` : " · no grace"}
+                        {" · "}financed {formatMoney(opt.principal)}
+                      </p>
+                      <p className="mt-0.5 text-[11px] text-zf-muted">
+                        LTV {opt.ltvPct.toFixed(1)}% · afford {opt.affordPct.toFixed(1)}%
+                        {opt.graceYears > 0
+                          ? ` · grace ${formatMoney(opt.gracePayment)}/mo`
+                          : ""}
+                      </p>
+                      <ul className="mt-1.5 space-y-0.5 border-t border-zf-border pt-1.5">
+                        {opt.checks.map((c) => (
+                          <li
+                            key={c.id}
+                            className="flex items-start justify-between gap-2 text-[10px] leading-tight"
+                          >
+                            <span className={c.pass ? "text-zf-ok-ink" : "text-zf-warn-ink"}>
+                              {c.pass ? "✓" : "!"} {c.label}
+                            </span>
+                            <span className="zf-num shrink-0 text-zf-muted">{c.detail}</span>
+                          </li>
+                        ))}
+                      </ul>
                     </div>
-                    <div className="grid grid-cols-3 gap-4 pl-6 sm:pl-0 sm:text-right">
-                      <div>
-                        <p className="text-[10px] font-semibold uppercase tracking-[0.04em] text-zf-faint">Financed</p>
-                        <p className="zf-num text-[14px] font-bold text-zf-ink">{formatMoney(opt.principal)}</p>
-                      </div>
-                      <div>
-                        <p className="text-[10px] font-semibold uppercase tracking-[0.04em] text-zf-faint">
-                          {opt.graceYears > 0 ? "After grace" : "Monthly"}
-                        </p>
-                        <p className="zf-num text-[14px] font-bold text-zf-ink">{formatMoney(opt.paymentAfterGrace)}</p>
-                      </div>
-                      <div>
-                        <p className="text-[10px] font-semibold uppercase tracking-[0.04em] text-zf-faint">LTV</p>
-                        <p className="zf-num text-[14px] font-bold text-zf-ink">{opt.ltvPct.toFixed(1)}%</p>
-                      </div>
-                    </div>
-                    <span className="sr-only">
-                      {selected ? "Selected" : selecting === opt.productId ? "Selecting" : "Select this option"}
-                    </span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </section>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
 
-      <Sizer
-        key={`${selectedId ?? "none"}-${sizerSeed.rate}-${sizerSeed.term}-${sizerSeed.grace}-${sizerSeed.down}-${dealProperty}-${dealIncome}`}
-        initialAmount={sizerSeed.amount}
-        initialDownPayment={sizerSeed.down}
-        initialRate={sizerSeed.rate}
-        initialTerm={sizerSeed.term}
-        initialGraceYears={sizerSeed.grace}
-        initialPropertyValue={dealProperty}
-        initialMonthlyIncome={dealIncome}
-        product={selectedProduct}
-        onInputsChange={onInputsChange}
-      />
+        <section className="rounded-zf border border-zf-border bg-zf-surface p-2.5">
+          <div className="grid gap-x-2 gap-y-2 sm:grid-cols-2 lg:grid-cols-4">
+            {field(
+              "Requested (ETB)",
+              <AmountInput
+                value={dealAmount}
+                onValueChange={(v) => setDealAmount(maxAmount != null ? Math.min(v, maxAmount) : v)}
+                className={fieldInput}
+              />,
+            )}
+            {field(
+              "Down / equity (ETB)",
+              <AmountInput value={dealDown} onValueChange={setDealDown} className={fieldInput} />,
+              `${equityPct}% ask${selectedProduct ? ` · need ${equityTarget}%` : ""}`,
+            )}
+            {field(
+              "Property value (ETB)",
+              <AmountInput value={dealProperty} onValueChange={setDealProperty} className={fieldInput} />,
+            )}
+            {field(
+              "Monthly income (ETB)",
+              <AmountInput value={dealIncome} onValueChange={setDealIncome} className={fieldInput} />,
+            )}
+            {field(
+              "Rate (%)",
+              <AmountInput
+                value={structRate}
+                decimals={1}
+                onValueChange={clampRate}
+                className={fieldInput}
+              />,
+              selectedProduct ? `${minRate}–${maxRate}%` : undefined,
+            )}
+            {field(
+              "Term (years)",
+              <AmountInput
+                value={structYears}
+                onValueChange={(v) => setStructYears(Math.min(Math.max(1, Math.round(v)), maxTerm))}
+                className={fieldInput}
+              />,
+              `max ${maxTerm}y`,
+            )}
+            {field(
+              "Grace (years)",
+              <AmountInput
+                value={structGrace}
+                onValueChange={(v) =>
+                  setStructGrace(
+                    Math.min(Math.max(0, Math.round(v)), Math.min(maxGrace, Math.max(0, structYears - 1))),
+                  )
+                }
+                className={fieldInput}
+              />,
+            )}
+            {field(
+              "Extra / mo (ETB)",
+              <AmountInput value={extra} onValueChange={setExtra} className={fieldInput} />,
+            )}
+          </div>
+          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-zf-border pt-2 text-[11px]">
+            {selectedProduct ? (
+              <button
+                type="button"
+                className="font-semibold text-zf-action hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zf-ring"
+                onClick={() => setDealDown(Math.round((dealAmount * equityTarget) / 100))}
+              >
+                Set {equityTarget}% equity
+              </button>
+            ) : (
+              <span className="text-zf-faint">Pick an option for product caps</span>
+            )}
+            <button
+              type="button"
+              className="font-semibold text-zf-ink hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zf-ring"
+              onClick={() => setStructYears(Math.min(Math.max(1, structYears - 5), maxTerm))}
+            >
+              −5y term
+            </button>
+            <button
+              type="button"
+              className="font-semibold text-zf-ink hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zf-ring"
+              onClick={() => clampRate(Math.max(minRate, structRate - 2))}
+            >
+              −2% rate
+            </button>
+            {warnings.length > 0 ? (
+              <span className="text-zf-warn-ink">{warnings[0]}</span>
+            ) : null}
+          </div>
+        </section>
+      </div>
 
-      {!sandbox && onSelectOption && selectedOption && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-zf border border-zf-border bg-zf-raised px-4 py-3">
-          <p className="text-[12px] text-zf-muted">
-            Deal property or income changed above? Re-select the product to save those fields with the option.
+      <aside className="h-fit rounded-zf border border-zf-border bg-zf-surface p-2.5 lg:sticky lg:top-20">
+        <div className="flex items-baseline justify-between gap-2">
+          <p className="text-[11px] font-medium text-zf-muted">Quote</p>
+          <p className="text-[10px] text-zf-faint">
+            {structRate}% · {structYears}y
+            {structGrace > 0 ? ` · ${structGrace}y g` : ""}
           </p>
-          <Button
-            size="sm"
-            variant="secondary"
-            disabled={!!selecting}
-            onClick={() => void selectOption(selectedOption)}
-          >
-            Save deal fields on file
-          </Button>
         </div>
-      )}
+        <p className="zf-num mt-1 text-[22px] font-bold leading-none tracking-tight text-zf-ink">
+          {formatMoney(principal)}
+        </p>
+        <p className="mt-0.5 text-[11px] text-zf-faint">financed</p>
+
+        <div className="mt-2 space-y-1.5 border-t border-zf-border pt-2">
+          {structGrace > 0 ? (
+            <>
+              <div className="flex justify-between gap-2 text-[12px]">
+                <span className="text-zf-muted">Grace ({graceMonths} mo)</span>
+                <span className="zf-num font-semibold">{formatMoney(gracePayment)}/mo</span>
+              </div>
+              <div className="flex justify-between gap-2 text-[12px]">
+                <span className="text-zf-muted">After grace</span>
+                <span className="zf-num font-bold text-zf-ink">{formatMoney(payment)}/mo</span>
+              </div>
+            </>
+          ) : (
+            <div className="flex justify-between gap-2 text-[12px]">
+              <span className="text-zf-muted">Monthly</span>
+              <span className="zf-num font-bold text-zf-ink">{formatMoney(payment)}</span>
+            </div>
+          )}
+          <Meter
+            label="LTV"
+            valueLabel={`${ltvPct.toFixed(1)}% / ${maxLtv}%`}
+            fillPct={(ltvPct / Math.max(maxLtv, 1)) * 100}
+            ok={ltvPass}
+          />
+          <Meter
+            label="Affordability"
+            valueLabel={`${affordPct.toFixed(1)}% / ${settings.maxAffordabilityPct}%`}
+            fillPct={(affordPct / Math.max(settings.maxAffordabilityPct, 1)) * 100}
+            ok={affordPass}
+          />
+          <div className="flex justify-between gap-2 text-[12px]">
+            <span className="text-zf-muted">Interest</span>
+            <span className="zf-num font-semibold">{formatMoney(totals.totalInterest)}</span>
+          </div>
+          <div className="flex justify-between gap-2 text-[12px]">
+            <span className="text-zf-muted">Payoff</span>
+            <span className="zf-num font-semibold">{totals.months} mo</span>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          className="mt-2 w-full rounded-zf border border-zf-border px-2 py-1.5 text-[11px] font-semibold text-zf-ink hover:bg-zf-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zf-ring"
+          aria-expanded={showSchedule}
+          onClick={() => setShowSchedule((v) => !v)}
+        >
+          {showSchedule ? "Hide" : "Show"} first 12 months
+        </button>
+        {showSchedule && (
+          <div className="zf-table-wrap mt-1.5 max-h-40 overflow-auto">
+            <table className="zf-table min-w-[200px] text-[10px]">
+              <thead>
+                <tr>
+                  <th>Mo</th>
+                  <th className="text-right">Pay</th>
+                  <th className="text-right">Bal</th>
+                </tr>
+              </thead>
+              <tbody>
+                {schedule.slice(0, 12).map((r) => (
+                  <tr key={r.month}>
+                    <td>
+                      {r.month}
+                      {r.month <= graceMonths ? "*" : ""}
+                    </td>
+                    <td className="zf-num text-right">{formatMoney(r.payment)}</td>
+                    <td className="zf-num text-right">{formatMoney(r.balance)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </aside>
     </div>
   );
 }

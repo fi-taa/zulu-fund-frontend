@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import { useStore } from "@/lib/store";
 import StatusBadge from "@/components/StatusBadge";
 import EmptyState from "@/components/EmptyState";
+import { loanFileHref } from "@/lib/file-href";
 
 export default function BorrowerDetailPage() {
   const params = useParams();
@@ -34,7 +35,7 @@ export default function BorrowerDetailPage() {
         {myLoans.length === 0 ? <p className="mt-2 text-sm text-zf-muted">No loans yet — this promoter has only applied so far.</p> : (
           <ul className="mt-2 divide-y">{myLoans.map((l) => (
             <li key={l.id} className="flex justify-between gap-3 py-2">
-              <Link href={`/loans/${l.id}`} className="font-medium hover:underline">{l.id} · {l.sector ?? ""}</Link>
+              <Link href={loanFileHref(l)} className="font-medium hover:underline">{l.id} · {l.sector ?? ""}</Link>
               <span className="flex items-center gap-2"><span className="zf-num text-sm text-zf-muted">{formatMoney(l.principal)} · {formatMoney(l.monthlyPayment)}/month</span><StatusBadge status={l.watchlist} /></span>
             </li>
           ))}</ul>

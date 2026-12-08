@@ -6,6 +6,7 @@ import StatusBadge from "@/components/StatusBadge";
 import MetricStrip from "@/components/MetricStrip";
 import { Button } from "@/components/ui/button";
 import LoadingSkeleton from "@/components/LoadingSkeleton";
+import { loanFileHref } from "@/lib/file-href";
 
 export default function BorrowerDashboard() {
   const { loans, applications, loaded, formatMoney } = useStore();
@@ -60,7 +61,7 @@ export default function BorrowerDashboard() {
                     : ""
               }`}
             >
-              <Link href={`/loans/${l.id}`} className="text-[13px] font-medium text-zf-ink hover:underline">
+              <Link href={loanFileHref(l)} className="text-[13px] font-medium text-zf-ink hover:underline">
                 {l.borrowerName} — {l.id}
               </Link>
               <span className="flex items-center gap-2">

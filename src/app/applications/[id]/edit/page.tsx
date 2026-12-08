@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useStore } from "@/lib/store";
 import EmptyState from "@/components/EmptyState";
 import { validateApplicationInput, type FieldErrors } from "@/lib/validation";
@@ -10,10 +10,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { withTab } from "@/lib/use-file-tab";
 
 export default function EditApplicationPage() {
   const params = useParams();
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const returnTab = searchParams.get("tab") ?? "overview";
   const { applications, products, loaded, updateApplication } = useStore();
   const app = applications.find((a) => a.id === params.id);
   const [form, setForm] = useState({ monthlyIncome: 0, requestedAmount: 0, downPayment: 0, propertyValue: 0, termYears: 0, annualRatePct: 0 });
@@ -37,8 +40,9 @@ export default function EditApplicationPage() {
 
   if (!loaded) return <p className="text-zf-muted">Loading…</p>;
   if (!app) return <div className="space-y-4"><EmptyState title="Application not found" body={`No application with ID ${params.id}.`} /><Link href="/applications" className="font-semibold hover:underline">← Back to the queue</Link></div>;
+  const backHref = withTab(`/applications/${app.id}`, returnTab);
   if (app.decision) {
-    return <div className="space-y-4"><EmptyState title="Already decided" body={`${app.id} was ${app.decision.outcome} on ${app.decision.decidedAt}. Decided applications cannot be edited in this MVP.`} /><Link href={`/applications/${app.id}`} className="font-semibold hover:underline">← Back to the application</Link></div>;
+    return <div className="space-y-4"><EmptyState title="Already decided" body={`${app.id} was ${app.decision.outcome} on ${app.decision.decidedAt}. Decided applications cannot be edited in this MVP.`} /><Link href={backHref} className="font-semibold hover:underline">← Back to the application</Link></div>;
   }
   const save = async () => {
     setError(null);
@@ -51,11 +55,11 @@ export default function EditApplicationPage() {
     const r = await updateApplication(app.id, { ...form, productId: productId === "" ? null : productId });
     if (!r.ok) { setError(r.error ?? "Could not save the changes."); return; }
     setSaved(true);
-    setTimeout(() => router.push(`/applications/${app.id}`), 800);
+    setTimeout(() => router.push(backHref), 800);
   };
   return (
     <div className="space-y-5">
-      <Link href={`/applications/${app.id}`} className="text-sm font-semibold hover:underline">← Back to {app.applicantName}</Link>
+      <Link href={backHref} className="text-sm font-semibold hover:underline">← Back to {app.applicantName}</Link>
       <header>
         <h1 className="zf-h1">Edit application {app.id}</h1>
         <p className="zf-lede">{app.projectName ?? app.propertyType} · {app.sector ?? ""} · {app.location}. Saved to the Zulu Fund server.</p>

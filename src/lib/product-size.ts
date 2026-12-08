@@ -73,6 +73,8 @@ export function sizeDealAgainstProduct(
   if (down < equityFloor) down = equityFloor;
   if (down > amount) down = amount;
 
+  // Product-native defaults when the file has no preferred structure —
+  // so Options diverge (Project ≠ Working Capital) instead of all cloning the file term.
   const termYears = clamp(
     deal.preferredTermYears ?? Math.min(15, product.maxTermYears),
     1,
@@ -84,7 +86,11 @@ export function sizeDealAgainstProduct(
     deal.preferredRatePct <= product.maxRatePct
       ? deal.preferredRatePct
       : productMidRate(product);
-  const graceYears = clamp(deal.preferredGraceYears ?? Math.min(1, maxGrace), 0, Math.min(maxGrace, Math.max(0, termYears - 1)));
+  const graceYears = clamp(
+    deal.preferredGraceYears ?? maxGrace,
+    0,
+    Math.min(maxGrace, Math.max(0, termYears - 1)),
+  );
 
   const principal = financedPrincipal(amount, down);
   const paymentAfterGrace = amortisingPayment(principal, rate, termYears, graceYears);
@@ -160,4 +166,12 @@ export function sizeAllProducts(
   return products
     .filter((p) => p.active)
     .map((p) => sizeDealAgainstProduct(deal, p, fund));
+}
+
+/** Fits first, then lowest payment — first item is the suggested pick. */
+export function rankProductOptions(options: ProductSizeOption[]): ProductSizeOption[] {
+  return [...options].sort((a, b) => {
+    if (a.allPass !== b.allPass) return a.allPass ? -1 : 1;
+    return a.paymentAfterGrace - b.paymentAfterGrace;
+  });
 }

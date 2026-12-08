@@ -40,23 +40,26 @@ const APP_GROUPS: NavGroup[] = [
     items: [{ href: "/dashboard", label: "Dashboard", icon: "grid", tour: "dashboard" }],
   },
   {
-    title: "Lending",
+    title: "Files",
     items: [
-      { href: "/applications", label: "Applications", icon: "file", hint: "Officer queue", tour: "applications" },
-      { href: "/sizer", label: "Loan sizer", icon: "calc" },
-      { href: "/documents", label: "Documents", icon: "doc" },
-      { href: "/appraisals", label: "Appraisals", icon: "home", tour: "appraisals" },
-      { href: "/appraisals/comparables", label: "Comparables", icon: "compare" },
+      { href: "/applications", label: "Applications", icon: "file", hint: "Continuous file desk", tour: "applications" },
+      { href: "/loan-book", label: "Loan book", icon: "book", hint: "Booked facilities queue", tour: "loan-book" },
+      { href: "/early-warning", label: "Early warning", icon: "alert", tour: "early-warning" },
     ],
   },
   {
-    title: "Portfolio",
+    title: "Queues",
     items: [
-      { href: "/loan-book", label: "Loan book", icon: "book", tour: "loan-book" },
+      { href: "/documents", label: "Doc queue", icon: "doc", hint: "Opens the file Docs tab" },
+      { href: "/appraisals", label: "Appraisal queue", icon: "home", hint: "Opens the file Appraisal tab", tour: "appraisals" },
+      { href: "/appraisals/comparables", label: "Comparables", icon: "compare" },
       { href: "/payments", label: "Payments", icon: "card", tour: "payments" },
-      { href: "/early-warning", label: "Early warning", icon: "alert", tour: "early-warning" },
       { href: "/alerts", label: "Alerts", icon: "bell" },
     ],
+  },
+  {
+    title: "Tools",
+    items: [{ href: "/sizer", label: "Sizer sandbox", icon: "calc", hint: "Not saved to a file" }],
   },
   {
     title: "People & products",

@@ -10,6 +10,7 @@ import LoadingSkeleton from "@/components/LoadingSkeleton";
 import { getFollowUps, getRiskScores, getScoringRules, type FollowUp } from "@/lib/api";
 import type { RiskScore, ScoringRules } from "@/lib/types";
 import { localRiskScore } from "@/lib/rules";
+import { loanFileHref } from "@/lib/file-href";
 
 const FALLBACK_RULES: ScoringRules = {
   version: "2026-12-cycle1 (calculated in your browser)",
@@ -114,7 +115,7 @@ export default function EarlyWarningPage() {
                 {ownershipRows.map(({ loan: l, nextAction, owner, asOf, score }) => (
                   <tr key={l.id} className={!nextAction ? "bg-zf-warn-soft/70" : undefined}>
                     <td>
-                      <Link href={`/loans/${l.id}`} className="font-semibold hover:underline">{l.borrowerName}</Link>
+                      <Link href={loanFileHref(l, "watch")} className="font-semibold hover:underline">{l.borrowerName}</Link>
                       <div className="text-xs text-zf-muted">{l.id} · {formatMoney(l.principal)}</div>
                     </td>
                     <td><StatusBadge status={l.watchlist} /></td>
@@ -176,7 +177,7 @@ export default function EarlyWarningPage() {
             return (
             <article key={l.id} className={`zf-card ${l.watchlist === "Red" ? "border-l-4 border-l-zf-danger" : "border-l-4 border-l-zf-warn"}`}>
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <Link href={`/loans/${l.id}`} className="min-w-0 text-lg font-semibold hover:underline">{l.borrowerName} · {l.id}</Link>
+                <Link href={loanFileHref(l, "watch")} className="min-w-0 text-lg font-semibold hover:underline">{l.borrowerName} · {l.id}</Link>
                 <span className="flex shrink-0 items-center gap-2">
                   {score && <StatusBadge status={`${score.riskScore}/100 ${score.level}`} tone={LEVEL_TONE[score.level]} />}
                   <StatusBadge status={l.watchlist} />
@@ -208,7 +209,7 @@ export default function EarlyWarningPage() {
                   <li key={n.id}><strong>{n.createdAt}:</strong> {n.text} {n.nextAction && <em>— Next: {n.nextAction}</em>}</li>
                 ))}</ul>
               )}
-              <Link href={`/loans/${l.id}`} className="mt-3 inline-block text-sm font-semibold hover:underline">Open loan →</Link>
+              <Link href={loanFileHref(l, "watch")} className="mt-3 inline-block text-sm font-semibold hover:underline">Open file →</Link>
             </article>
             );
           })}

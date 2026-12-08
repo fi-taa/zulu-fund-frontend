@@ -10,6 +10,7 @@ import MetricStrip from "@/components/MetricStrip";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { SegmentedControl } from "@/components/ui/segmented-control";
+import { loanFileHref } from "@/lib/file-href";
 
 export default function AlertsPage() {
   const { alerts, loans, loaded, acknowledgeAlert, addFollowUpNote } = useStore();
@@ -101,7 +102,10 @@ export default function AlertsPage() {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-[13px] font-semibold text-zf-ink">
                     {a.borrowerName} ·{" "}
-                    <Link href={`/loans/${a.loanId}`} className="text-zf-action hover:underline">
+                    <Link
+                      href={loan ? loanFileHref(loan, "watch") : "/loan-book"}
+                      className="text-zf-action hover:underline"
+                    >
                       {a.loanId}
                     </Link>
                   </span>

@@ -11,6 +11,7 @@ import { SegmentedControl } from "@/components/ui/segmented-control";
 import { validateAppraisalInput } from "@/lib/validation";
 import type { Appraisal, AppraisalStatus } from "@/lib/types";
 import LoadingSkeleton from "@/components/LoadingSkeleton";
+import { fileHref } from "@/lib/file-href";
 
 const STAGES: AppraisalStatus[] = ["Not started", "In progress", "Done"];
 
@@ -71,8 +72,10 @@ export default function AppraisalsPage() {
     <div className="space-y-4">
       <header className="zf-page-head">
         <div>
-          <h1 className="zf-h1">Appraisals</h1>
+          <h1 className="zf-h1">Appraisal queue</h1>
           <p className="zf-lede">
+            Opens the file Appraisal tab. Full valuation editor stays on the appraisal detail.
+            {" "}
             {appraisals.filter((a) => a.status === "Done").length} done ·{" "}
             {appraisals.filter((a) => a.status !== "Done").length} pending ·{" "}
             {withoutAppraisal.length} application{withoutAppraisal.length === 1 ? "" : "s"} without an appraisal
@@ -162,7 +165,7 @@ export default function AppraisalsPage() {
             const app = applications.find((x) => x.id === a.applicationId);
             return (
               <Link
-                href={`/appraisals/${a.id}`}
+                href={a.applicationId ? fileHref(a.applicationId, "appraisal") : `/appraisals/${a.id}`}
                 className="block rounded-zf border border-zf-border bg-zf-surface p-3 shadow-zf transition duration-150 hover:border-zf-action/40 hover:bg-zf-action-soft/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zf-action"
               >
                 <div className="flex flex-wrap items-start justify-between gap-x-2 gap-y-1">

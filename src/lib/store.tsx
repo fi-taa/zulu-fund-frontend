@@ -33,6 +33,7 @@ import { isUnreachable } from "./api";
 import { loadDemoCache, saveDemoCache } from "./cache-migration";
 import { buildLocalLoan } from "./local-booking";
 import { rederiveWatchlist } from "./rules";
+import { loanFileHref } from "./file-href";
 import { fetchMe, getStoredToken, getStoredUser } from "./auth";
 import type {
   AlertItem, Appraisal, Application, Borrower, Currency, DecisionOutcome,
@@ -391,8 +392,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     // The previous status decides whether this is the transition INTO
     // Missed — the only transition the server notifies about, and the
     // only one the demo-mode fallback notifies about locally.
-    const prevPayment = loans.find((l) => l.id === loanId)?.payments.find((p) => p.id === paymentId);
-    const prevBorrower = loans.find((l) => l.id === loanId)?.borrowerName ?? loanId;
+    const prevLoan = loans.find((l) => l.id === loanId);
+    const prevPayment = prevLoan?.payments.find((p) => p.id === paymentId);
+    const prevBorrower = prevLoan?.borrowerName ?? loanId;
     try {
       const loan = await api.markPayment(loanId, paymentId, status);
       setLoans((prev) => prev.map((l) => (l.id === loanId ? loan : l)));
@@ -429,11 +431,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       // Demo mode has no server to notify — mirror it locally, but
       // only on the transition INTO Missed (re-marking an already
       // missed payment, or catching up to Paid, notifies nobody).
-      if (prevPayment?.status !== "Missed" && status === "Missed") {
+      if (prevPayment?.status !== "Missed" && status === "Missed" && prevLoan) {
         appendLocalNotification({
           title: `Payment missed: ${prevBorrower}`,
           body: `${loanId} missed payment ${paymentId}.`,
-          href: `/loans/${loanId}`,
+          href: loanFileHref(prevLoan, "watch"),
         });
       }
     }
@@ -632,7 +634,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       appendLocalNotification({
         title: `Loan booked: ${built.loan.borrowerName}`,
         body: `${built.loan.id} booked for ${applicationId}.`,
-        href: `/loans/${built.loan.id}`,
+        href: loanFileHref(built.loan, "repay"),
       });
       return { ok: true, loan: built.loan };
     }

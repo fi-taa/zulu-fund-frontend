@@ -11,6 +11,7 @@ import LoadingSkeleton from "@/components/LoadingSkeleton";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { financedPrincipal, ltv } from "@/lib/loan-math";
 import type { Application, Appraisal, Loan } from "@/lib/types";
+import { loanFileHref } from "@/lib/file-href";
 
 /**
  * Credit-desk triage, inspired by Meridian OS (deal-first),
@@ -242,7 +243,7 @@ function buildDesk(
         title: l.borrowerName,
         fileId: l.id,
         reason: latestNextAction(l.notes) ?? l.watchReasons[0] ?? "Name the next action",
-        href: `/loans/${l.id}`,
+        href: loanFileHref(l, "watch"),
         actionLabel: "Act",
         badge: l.watchlist,
         amount: l.principal,
@@ -257,7 +258,7 @@ function buildDesk(
         title: l.borrowerName,
         fileId: l.id,
         reason: latestNextAction(l.notes) ?? l.watchReasons[0] ?? "Watch: delayed payment",
-        href: `/loans/${l.id}`,
+        href: loanFileHref(l, "watch"),
         actionLabel: "Review",
         badge: l.watchlist,
         amount: l.principal,

@@ -6,6 +6,7 @@ import { useStore } from "@/lib/store";
 import StatusBadge from "@/components/StatusBadge";
 import EmptyState from "@/components/EmptyState";
 import { Button } from "@/components/ui/button";
+import { loanFileHref } from "@/lib/file-href";
 
 export default function PaymentDetailPage() {
   const params = useParams();
@@ -78,7 +79,7 @@ export default function PaymentDetailPage() {
             Mark Missed
           </Button>
           <Button asChild size="sm" variant="secondary">
-            <Link href={`/loans/${loan.id}`}>View loan</Link>
+            <Link href={loanFileHref(loan)}>View file</Link>
           </Button>
         </div>
         <p className="mt-2 text-[12px] text-zf-muted">

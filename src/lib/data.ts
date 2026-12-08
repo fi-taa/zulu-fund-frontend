@@ -459,8 +459,8 @@ export const DEMO_ALERTS: import("./types").AlertItem[] = [
 
 export const DEMO_NOTIFICATIONS: import("./types").NotificationItem[] = [
   { id: "NT-01", title: "Decision ready: Abebe Tesfaye", body: "ZT-1001 has complete documents and a Done appraisal.", createdAt: "2026-12-03", read: false, href: "/applications/ZT-1001" },
-  { id: "NT-02", title: "Payment missed: Hanna Girma", body: "LN-2004 missed a second payment and moved to Red.", createdAt: "2026-12-02", read: false, href: "/loans/LN-2004" },
-  { id: "NT-03", title: "Appraisal in progress: Hanna Girma", body: "APR-02 has a stale comparable sale from March 2026.", createdAt: "2026-11-30", read: true, href: "/appraisals/APR-02" },
+  { id: "NT-02", title: "Payment missed: Hanna Girma", body: "LN-2004 missed a second payment and moved to Red.", createdAt: "2026-12-02", read: false, href: "/applications/ZT-1002?tab=watch" },
+  { id: "NT-03", title: "Appraisal in progress: Hanna Girma", body: "APR-02 has a stale comparable sale from March 2026.", createdAt: "2026-11-30", read: true, href: "/applications/ZT-1002?tab=appraisal" },
   { id: "NT-04", title: "New application: Yonas Haile", body: "ZT-1005 arrived on 2026-12-03 with no documents yet.", createdAt: "2026-12-03", read: true, href: "/applications/ZT-1005" },
 ];
 

@@ -3,8 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useStore } from "@/lib/store";
-import SizingWorkspace from "@/components/SizingWorkspace";
-import { type SizerInputs } from "@/components/Sizer";
+import SizingWorkspace, { type SizerInputs } from "@/components/SizingWorkspace";
 import { calculateSizer } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 
@@ -47,13 +46,13 @@ export default function SizerPage() {
     <div className="space-y-4">
       <header className="zf-page-head">
         <div>
-          <h1 className="zf-h1">Loan sizer</h1>
+          <h1 className="zf-h1">Sizer sandbox</h1>
           <p className="zf-lede">
-            Sandbox — pick a product option and refine terms. Nothing is saved until you use it on an application.
+            Practice sizing here. Real deals are sized on the application file (Sizing tab) so terms stay with the file.
           </p>
         </div>
         <Button asChild size="sm" variant="secondary">
-          <Link href="/applications/new">New application</Link>
+          <Link href="/applications">Open applications</Link>
         </Button>
       </header>
 

@@ -7,6 +7,7 @@ import EmptyState from "@/components/EmptyState";
 import MetricStrip from "@/components/MetricStrip";
 import { Button } from "@/components/ui/button";
 import LoadingSkeleton from "@/components/LoadingSkeleton";
+import { fileHref } from "@/lib/file-href";
 
 export default function DocumentsPage() {
   const { applications, loaded, toggleDocument } = useStore();
@@ -21,8 +22,10 @@ export default function DocumentsPage() {
     <div className="space-y-4">
       <header className="zf-page-head">
         <div>
-          <h1 className="zf-h1">Documents</h1>
-          <p className="zf-lede">Chase missing evidence first — then tick received on the file.</p>
+          <h1 className="zf-h1">Doc queue</h1>
+          <p className="zf-lede">
+            Cross-file gaps. Open a row to work docs on the continuous file (Docs tab).
+          </p>
         </div>
       </header>
 
@@ -47,7 +50,7 @@ export default function DocumentsPage() {
             {missing.slice(0, 100).map(({ app, doc }) => (
               <li key={`${app.id}-${doc.id}`} className="flex flex-wrap items-center justify-between gap-2 border-b border-zf-border px-3 py-2.5 last:border-0">
                 <div className="min-w-0">
-                  <Link href={`/applications/${app.id}`} className="text-[13px] font-semibold text-zf-ink hover:text-zf-action hover:underline">
+                  <Link href={fileHref(app.id, "docs")} className="text-[13px] font-semibold text-zf-ink hover:text-zf-action hover:underline">
                     {app.applicantName}
                   </Link>
                   <p className="mt-0.5 text-[11px] text-zf-muted">{doc.label} · {app.id}</p>
@@ -74,7 +77,7 @@ export default function DocumentsPage() {
             return (
               <div key={a.id} className="px-3 py-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <Link href={`/applications/${a.id}`} className="text-[13px] font-semibold text-zf-ink hover:underline">
+                  <Link href={fileHref(a.id, "docs")} className="text-[13px] font-semibold text-zf-ink hover:underline">
                     {a.applicantName} · {a.id}
                   </Link>
                   <span className="text-[11px] tabular-nums text-zf-muted">{done}/{a.documents.length}</span>

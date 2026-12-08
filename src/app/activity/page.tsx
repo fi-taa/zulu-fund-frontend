@@ -33,8 +33,8 @@ export default function ActivityPage() {
           a decided application
         </Link>{" "}
         and{" "}
-        <Link href="/loans/LN-2004" className="font-semibold text-zf-action hover:underline">
-          a loan timeline
+        <Link href="/applications/ZT-1002?tab=watch" className="font-semibold text-zf-action hover:underline">
+          a booked file on watch
         </Link>
         .
       </p>

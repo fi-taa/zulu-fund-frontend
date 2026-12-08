@@ -7,6 +7,7 @@ import EmptyState from "@/components/EmptyState";
 import LoadingSkeleton from "@/components/LoadingSkeleton";
 import MetricStrip from "@/components/MetricStrip";
 import { Button } from "@/components/ui/button";
+import { loanFileHref } from "@/lib/file-href";
 
 export default function OfficerDashboard() {
   const { applications, appraisals, loans, loaded, formatMoney } = useStore();
@@ -58,7 +59,7 @@ export default function OfficerDashboard() {
               {followUpsDue.map(({ loan: l, nextAction, owner, asOf }) => (
                 <li key={l.id} className="flex items-start justify-between gap-3 border-b border-zf-border px-3 py-2.5 last:border-0">
                   <div className="min-w-0">
-                    <Link href={`/loans/${l.id}`} className="text-[13px] font-medium text-zf-ink hover:underline">
+                    <Link href={loanFileHref(l)} className="text-[13px] font-medium text-zf-ink hover:underline">
                       {l.borrowerName} · {l.id}
                     </Link>
                     <p className={`mt-0.5 text-[12px] ${nextAction ? "text-zf-muted" : "font-semibold text-zf-warn-ink"}`}>
