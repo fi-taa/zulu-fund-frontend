@@ -10,7 +10,7 @@ import { affordability, amortisingPayment, financedPrincipal, ltv } from "@/lib/
 import { freshestComparableAgeDays, hasStaleComparable, loanBookedFromApplication, priorLoansForApplication, STALE_COMPARABLE_DAYS } from "@/lib/rules";
 import { applicationStages } from "@/lib/pipeline";
 import { DEMO_ACTIVITY } from "@/lib/data";
-import Sizer from "@/components/Sizer";
+import SizingWorkspace from "@/components/SizingWorkspace";
 import DocumentChecklist from "@/components/DocumentChecklist";
 import DecisionPanel from "@/components/DecisionPanel";
 import WarningBox from "@/components/WarningBox";
@@ -27,11 +27,12 @@ import { Input } from "@/components/ui/input";
 export default function ApplicationDetailPage() {
   const params = useParams();
   const router = useRouter();
-  const { applications, appraisals, loans, products, loaded, formatMoney, addFollowUpNote, bookLoan, settings } = useStore();
+  const { applications, appraisals, loans, products, loaded, formatMoney, addFollowUpNote, bookLoan, settings, updateApplication } = useStore();
   const [note, setNote] = useState("");
   const [nextAction, setNextAction] = useState("");
   const [bookError, setBookError] = useState<string | null>(null);
   const [noteError, setNoteError] = useState<string | null>(null);
+  const [sizeError, setSizeError] = useState<string | null>(null);
   const [booking, setBooking] = useState(false);
   const [auditEntries, setAuditEntries] = useState<AuditEntry[] | null>(null);
   const [fetchedProduct, setFetchedProduct] = useState<LoanProduct | null>(null);
@@ -84,10 +85,13 @@ export default function ApplicationDetailPage() {
   const staleComps = hasStaleComparable(saleDates);
   const docsDone = app.documents.filter((d) => d.complete).length;
 
+  const ruleMaxLtv = linkedProduct?.maxLtvPct ?? settings.maxLtvPct;
+  const ruleMaxTerm = linkedProduct?.maxTermYears ?? settings.maxTermYears;
+  const ruleMinIncome = linkedProduct?.minMonthlyIncome ?? settings.minMonthlyIncome;
   const rules = [
-    { label: `Loan-to-value ≤ ${settings.maxLtvPct}%`, value: `${ltvPct.toFixed(1)}%`, pass: ltvPct <= settings.maxLtvPct },
-    { label: `Term ≤ ${settings.maxTermYears} years`, value: `${app.termYears} years`, pass: app.termYears <= settings.maxTermYears },
-    { label: `Monthly income ≥ ${formatMoney(settings.minMonthlyIncome)}`, value: formatMoney(app.monthlyIncome), pass: app.monthlyIncome >= settings.minMonthlyIncome },
+    { label: `Loan-to-value ≤ ${ruleMaxLtv}%${linkedProduct ? " (product)" : ""}`, value: `${ltvPct.toFixed(1)}%`, pass: ltvPct <= ruleMaxLtv },
+    { label: `Term ≤ ${ruleMaxTerm} years${linkedProduct ? " (product)" : ""}`, value: `${app.termYears} years`, pass: app.termYears <= ruleMaxTerm },
+    { label: `Monthly income ≥ ${formatMoney(ruleMinIncome)}${linkedProduct ? " (product)" : ""}`, value: formatMoney(app.monthlyIncome), pass: app.monthlyIncome >= ruleMinIncome },
     { label: `Payment ≤ ${settings.maxAffordabilityPct}% of income`, value: `${affordPct.toFixed(1)}%`, pass: affordPct <= settings.maxAffordabilityPct },
     { label: "All required documents complete", value: `${app.documents.filter((d) => d.complete).length}/${app.documents.length}`, pass: app.documents.every((d) => !d.required || d.complete) },
     { label: "Appraisal Done", value: appraisal ? appraisal.status : "No appraisal yet", pass: appraisalDone },
@@ -126,7 +130,7 @@ export default function ApplicationDetailPage() {
   const tabs = [
     { id: "overview", label: "Overview" },
     { id: "docs", label: "Documents", badge: `${docsDone}/${app.documents.length}` },
-    { id: "sizer", label: "Sizer" },
+    { id: "sizer", label: "Sizing" },
     { id: "appraisal", label: "Appraisal", badge: appraisalDone ? "Done" : appraisal ? appraisal.status : "—" },
     { id: "decision", label: "Decision" },
     { id: "timeline", label: "Timeline" },
@@ -282,15 +286,42 @@ export default function ApplicationDetailPage() {
         {tab === "docs" && <DocumentChecklist application={app} />}
 
         {tab === "sizer" && (
-          <Sizer
-            initialGraceYears={app.graceYears ?? 0}
-            initialAmount={app.requestedAmount}
-            initialDownPayment={app.downPayment}
-            initialRate={app.annualRatePct}
-            initialTerm={app.termYears}
-            propertyValue={app.propertyValue}
-            monthlyIncome={app.monthlyIncome}
-          />
+          <div className="space-y-3">
+            {app.decision && (
+              <p className="rounded-zf border border-zf-border bg-zf-raised px-3 py-2 text-[13px] text-zf-muted">
+                This file is decided — options are read-only. Open a new application to size another product.
+              </p>
+            )}
+            {sizeError && <p className="text-sm text-zf-danger-ink" role="alert">{sizeError}</p>}
+            <SizingWorkspace
+              amount={app.requestedAmount}
+              down={app.downPayment}
+              propertyValue={app.propertyValue}
+              monthlyIncome={app.monthlyIncome}
+              rate={app.annualRatePct}
+              termYears={app.termYears}
+              graceYears={app.graceYears ?? 0}
+              productId={app.productId}
+              onSelectOption={
+                app.decision
+                  ? undefined
+                  : async (payload) => {
+                      setSizeError(null);
+                      const r = await updateApplication(app.id, {
+                        productId: payload.productId,
+                        requestedAmount: payload.requestedAmount,
+                        downPayment: payload.downPayment,
+                        annualRatePct: payload.annualRatePct,
+                        termYears: payload.termYears,
+                        graceYears: payload.graceYears,
+                        propertyValue: payload.propertyValue,
+                        monthlyIncome: payload.monthlyIncome,
+                      });
+                      if (!r.ok) setSizeError(r.error ?? "Could not save the selected option.");
+                    }
+              }
+            />
+          </div>
         )}
 
         {tab === "appraisal" && (

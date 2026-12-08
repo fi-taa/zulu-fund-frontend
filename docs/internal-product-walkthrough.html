@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Zulu Fund — Internal Product Walkthrough</title>
+<style>
+  @page { size: 297mm 210mm; margin: 0; }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    font-family: "Source Sans 3", "Helvetica Neue", Helvetica, Arial, sans-serif;
+    color: #0c1412;
+    background: #fff;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .slide {
+    width: 297mm;
+    height: 210mm;
+    padding: 14mm 16mm 12mm;
+    page-break-after: always;
+    break-after: page;
+    position: relative;
+    overflow: hidden;
+    background: #f7faf8;
+  }
+  .slide:last-child { page-break-after: auto; }
+  .slide.title-slide {
+    background: linear-gradient(145deg, #062e2a 0%, #0a4a42 55%, #12665a 100%);
+    color: #f3faf7;
+  }
+  .slide.dark {
+    background: #0c1412;
+    color: #e8f2ee;
+  }
+  .eyebrow {
+    font-size: 11pt;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #1a7a6a;
+    margin: 0 0 6mm;
+  }
+  .title-slide .eyebrow { color: #9fd9c9; }
+  h1 {
+    font-size: 28pt;
+    line-height: 1.15;
+    margin: 0 0 5mm;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  .title-slide h1 { font-size: 36pt; color: #fff; max-width: 220mm; }
+  h2 {
+    font-size: 20pt;
+    margin: 0 0 6mm;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+  }
+  .lede {
+    font-size: 13.5pt;
+    line-height: 1.4;
+    max-width: 230mm;
+    margin: 0 0 7mm;
+    color: #3a4f49;
+  }
+  .title-slide .lede { color: #c5e6dc; font-size: 14pt; }
+  .meta {
+    position: absolute;
+    left: 16mm; right: 16mm; bottom: 8mm;
+    display: flex; justify-content: space-between;
+    font-size: 9pt; color: #6b7f78;
+  }
+  .title-slide .meta { color: #8fb8ad; }
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6mm;
+  }
+  .grid-3 {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 5mm;
+  }
+  .card {
+    background: #fff;
+    border: 1px solid #d5e3de;
+    border-radius: 3mm;
+    padding: 4.5mm 5mm;
+  }
+  .dark .card { background: #161f1c; border-color: #2a3a35; }
+  .card h3 {
+    margin: 0 0 2.5mm;
+    font-size: 12.5pt;
+    font-weight: 700;
+  }
+  .card p, .card li, ul.plain li, p.body {
+    font-size: 10.5pt;
+    line-height: 1.35;
+    margin: 0;
+    color: #2c3d38;
+  }
+  .dark .card p, .dark .card li { color: #c9d8d2; }
+  ul.plain { margin: 0; padding-left: 4.5mm; }
+  ul.plain li { margin-bottom: 1.6mm; }
+  .card ul { margin: 0; padding-left: 4.5mm; }
+  .card li { margin-bottom: 1.4mm; }
+  .tag {
+    display: inline-block;
+    font-size: 9pt;
+    font-weight: 700;
+    padding: 1mm 2.5mm;
+    border-radius: 1.5mm;
+    background: #d8f0e8;
+    color: #0d5c4d;
+    margin-bottom: 2mm;
+  }
+  .tag.warn { background: #fce8c8; color: #8a5a10; }
+  .tag.danger { background: #f8d4d4; color: #8a2020; }
+  .tag.muted { background: #e6ebe9; color: #44554f; }
+  .flow {
+    display: flex;
+    align-items: stretch;
+    gap: 3mm;
+    flex-wrap: nowrap;
+  }
+  .flow .step {
+    flex: 1;
+    background: #fff;
+    border: 1px solid #d5e3de;
+    border-radius: 2.5mm;
+    padding: 3.5mm;
+    min-width: 0;
+  }
+  .flow .step strong {
+    display: block;
+    font-size: 10.5pt;
+    margin-bottom: 1.5mm;
+  }
+  .flow .step span {
+    font-size: 9.5pt;
+    line-height: 1.3;
+    color: #3a4f49;
+  }
+  .arrow {
+    align-self: center;
+    color: #1a7a6a;
+    font-size: 16pt;
+    font-weight: 700;
+    flex: 0 0 auto;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 10.5pt;
+    background: #fff;
+  }
+  th, td {
+    border: 1px solid #d5e3de;
+    padding: 2.8mm 3.5mm;
+    text-align: left;
+    vertical-align: top;
+  }
+  th {
+    background: #e8f3ef;
+    font-weight: 700;
+    font-size: 10pt;
+  }
+  .callout {
+    margin-top: 5mm;
+    padding: 3.5mm 4.5mm;
+    border-left: 1.2mm solid #c9891a;
+    background: #fff8eb;
+    border-radius: 0 2mm 2mm 0;
+    font-size: 10.5pt;
+    line-height: 1.35;
+    color: #5a4010;
+  }
+  .callout strong { color: #3d2a08; }
+  .big-list li { margin-bottom: 2.2mm; font-size: 11.5pt; line-height: 1.35; }
+  .kicker { font-size: 12pt; color: #9fd9c9; margin-bottom: 4mm; }
+  code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 9.5pt;
+    background: #e8f0ec;
+    padding: 0.4mm 1.4mm;
+    border-radius: 1mm;
+  }
+</style>
+</head>
+<body>
+
+<!-- 1 -->
+<section class="slide title-slide">
+  <p class="eyebrow">Zulu Tech PLC · Internal</p>
+  <p class="kicker">Honest demo status · March 2026 product surface</p>
+  <h1>Zulu Fund — Product Walkthrough</h1>
+  <p class="lede">What the platform actually does today: roles, desks, lending path, early warning, and what is still fictional / unfinished. For the team — not a client leave-behind.</p>
+  <div class="meta">
+    <span>Zulu Fund by Zulu Tech PLC</span>
+    <span>1 / 16</span>
+  </div>
+</section>
+
+<!-- 2 -->
+<section class="slide">
+  <p class="eyebrow">Framing</p>
+  <h2>What this is — and is not</h2>
+  <div class="grid-2">
+    <div class="card">
+      <span class="tag">Is</span>
+      <h3>Working demo MVP</h3>
+      <ul>
+        <li>End-to-end lending path: application → docs → appraisal → decision → book → pay → watch</li>
+        <li>Live on Cloud Run: <code>fund.zulu-tech.com</code> + <code>api.fund.zulu-tech.com</code></li>
+        <li>Role-gated UI + API (Officer / Appraiser / Borrower)</li>
+        <li>Password auth (OIDC-shaped for later DBE SSO)</li>
+        <li>Optional scale seed (~12k rows) for capacity demos</li>
+      </ul>
+    </div>
+    <div class="card">
+      <span class="tag warn">Is not</span>
+      <h3>Production lending system</h3>
+      <ul>
+        <li>No real borrowers, decisions, or money</li>
+        <li>No DBE endorsement; clean-room build from public research</li>
+        <li>SQLite / in-memory store — not PostgreSQL production yet</li>
+        <li>Affordability, appraisal, rates, FX are simplified demo rules</li>
+        <li>No AI decisioning — human decides; platform prepares the file</li>
+      </ul>
+    </div>
+  </div>
+  <div class="callout"><strong>Say this out loud:</strong> the demo proves workflow and desk UX. Ticket sizes, appraisal method, and income rules are not DBE policy.</div>
+  <div class="meta"><span>Internal walkthrough</span><span>2 / 16</span></div>
+</section>
+
+<!-- 3 -->
+<section class="slide">
+  <p class="eyebrow">Architecture</p>
+  <h2>Stack &amp; deploy</h2>
+  <div class="grid-3">
+    <div class="card">
+      <h3>Frontend</h3>
+      <ul>
+        <li>Next.js App Router + TypeScript</li>
+        <li>Tailwind, zf design tokens</li>
+        <li>React store over typed API client</li>
+        <li>Falls back to local seed if API down (amber Offline banner)</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Backend</h3>
+      <ul>
+        <li>FastAPI + Pydantic</li>
+        <li>SQLite demo store (or <code>:memory:</code>)</li>
+        <li><code>ZULU_FUND_REQUIRE_AUTH=1</code> on prod</li>
+        <li>~89 OpenAPI operations</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Ops</h3>
+      <ul>
+        <li>GCP Cloud Run (europe-west1)</li>
+        <li>GitHub Actions deploy on <code>main</code></li>
+        <li>Auth secret via Secret Manager</li>
+        <li>Marketing + operate share one web service</li>
+      </ul>
+    </div>
+  </div>
+  <p class="body" style="margin-top:6mm">Local: backend <code>uvicorn :8000</code>, frontend <code>NEXT_PUBLIC_ZULU_FUND_API_URL=http://localhost:8000 npm run dev</code>.</p>
+  <div class="meta"><span>Internal walkthrough</span><span>3 / 16</span></div>
+</section>
+
+<!-- 4 -->
+<section class="slide">
+  <p class="eyebrow">Lifecycle</p>
+  <h2>Core path — application to watchlist</h2>
+  <div class="flow">
+    <div class="step"><strong>1. Apply</strong><span>Create application; docs start incomplete</span></div>
+    <span class="arrow">→</span>
+    <div class="step"><strong>2. Complete</strong><span>Toggle required documents; link / finish appraisal</span></div>
+    <span class="arrow">→</span>
+    <div class="step"><strong>3. Decide</strong><span>Ready to decide → Approve / Decline + note</span></div>
+    <span class="arrow">→</span>
+    <div class="step"><strong>4. Book</strong><span>Loan booked; schedule + milestones</span></div>
+    <span class="arrow">→</span>
+    <div class="step"><strong>5. Watch</strong><span>Payments → Green / Amber / Red + early warning</span></div>
+  </div>
+  <div class="grid-3" style="margin-top:7mm">
+    <div class="card">
+      <span class="tag">#1 Early warning</span>
+      <p>Missed payments drive watchlist; named next actions on Amber/Red.</p>
+    </div>
+    <div class="card">
+      <span class="tag">#2 Decision</span>
+      <p>Gate stays locked until docs complete + appraisal Done.</p>
+    </div>
+    <div class="card">
+      <span class="tag">#3 Appraisal</span>
+      <p>Comparables with 6‑month staleness flag — “current evidence” demo.</p>
+    </div>
+  </div>
+  <div class="meta"><span>Internal walkthrough</span><span>4 / 16</span></div>
+</section>
+
+<!-- 5 -->
+<section class="slide">
+  <p class="eyebrow">Access</p>
+  <h2>Roles — what each person can open</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Role</th>
+        <th>Home</th>
+        <th>Can use</th>
+        <th>Blocked (examples)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Officer</strong></td>
+        <td><code>/dashboard</code></td>
+        <td>Everything — decide, book, payments, early warning, admin</td>
+        <td>—</td>
+      </tr>
+      <tr>
+        <td><strong>Appraiser</strong></td>
+        <td><code>/appraiser</code></td>
+        <td>Appraiser desk, appraisals, applications, documents, dashboard (read path)</td>
+        <td>Decide, mark payments, early warning, loan book, admin</td>
+      </tr>
+      <tr>
+        <td><strong>Borrower</strong></td>
+        <td><code>/borrower</code></td>
+        <td>Own facilities, applications, payments, loan book (scoped), sizer</td>
+        <td>Officer desk, early warning, appraisals, role changes</td>
+      </tr>
+    </tbody>
+  </table>
+  <div class="callout"><strong>Enforced in two places:</strong> nav + <code>AuthGate</code> (frontend) and <code>require_roles</code> / bearer middleware (API). Frontend-only gating is not enough — API rejects too.</div>
+  <div class="meta"><span>Internal walkthrough</span><span>5 / 16</span></div>
+</section>
+
+<!-- 6 -->
+<section class="slide">
+  <p class="eyebrow">Auth</p>
+  <h2>Sign-in surface (demo passwords)</h2>
+  <div class="grid-2">
+    <div class="card">
+      <h3>Accounts (password: <code>demo-pass</code>)</h3>
+      <ul>
+        <li><code>officer.demo@zulufund.et</code> — Officer</li>
+        <li><code>appraiser.demo@zulufund.et</code> — Appraiser</li>
+        <li><code>borrower.demo@zulufund.et</code> — Borrower (Abebe)</li>
+        <li><code>credit.demo@zulufund.et</code> / <code>admin.demo@…</code> — Officer</li>
+      </ul>
+      <p style="margin-top:3mm">Also: signup + forgot-password pages exist in <code>(auth)</code> route group — demo-grade, not real email reset.</p>
+    </div>
+    <div class="card">
+      <h3>Session shape</h3>
+      <ul>
+        <li>POST <code>/api/auth/login</code> → JWT + user</li>
+        <li>Token in <code>localStorage</code>; Bearer on API calls</li>
+        <li>Providers catalogue includes disabled OIDC stub</li>
+        <li>Prod: unauthenticated <code>/api/*</code> → 401 (OPTIONS exempt for CORS)</li>
+      </ul>
+    </div>
+  </div>
+  <div class="meta"><span>Internal walkthrough</span><span>6 / 16</span></div>
+</section>
+
+<!-- 7 -->
+<section class="slide">
+  <p class="eyebrow">Officer</p>
+  <h2>Desk — triage ladder (not a KPI wall)</h2>
+  <p class="lede">Dashboard is a work queue: severity first. Critical (Red/Amber) and Ready-to-decide rise; green portfolio stays quiet.</p>
+  <div class="grid-2">
+    <div class="card">
+      <h3>How to work it</h3>
+      <ul>
+        <li>Start at the top band every morning</li>
+        <li>Open the continuous file from the row</li>
+        <li>⌘K / Ctrl+K Jump to file (id or name)</li>
+        <li>Tour button replays role-scoped onboarding</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Why it looked “offline” on prod</h3>
+      <ul>
+        <li>Auth middleware blocked CORS OPTIONS → browser treated API as down</li>
+        <li>Fixed: OPTIONS skipped under <code>REQUIRE_AUTH</code></li>
+        <li>Cold start can still take a few seconds on first hit</li>
+      </ul>
+    </div>
+  </div>
+  <div class="meta"><span>Internal walkthrough</span><span>7 / 16</span></div>
+</section>
+
+<!-- 8 -->
+<section class="slide">
+  <p class="eyebrow">Challenge #2</p>
+  <h2>Applications &amp; the decision gate</h2>
+  <div class="grid-2">
+    <div class="card">
+      <h3>Status ladder</h3>
+      <ul>
+        <li><strong>New</strong> → <strong>Missing docs</strong> → <strong>Ready to decide</strong> → <strong>Decided</strong></li>
+        <li>Decision CTA stays locked until docs complete <em>and</em> linked appraisal is <strong>Done</strong></li>
+        <li>Approve / Decline requires a real note (validation enforced)</li>
+        <li>Duplicate decision → 409; decided file freezes</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Best demo file</h3>
+      <ul>
+        <li><strong>Abebe Tesfaye · ZT-1001</strong> — seed-ready for approval path</li>
+        <li>After approve → book loan → milestones → payments</li>
+        <li>Borrower login is scoped to Abebe’s book</li>
+        <li>List APIs use slim/lite payloads under scale seed</li>
+      </ul>
+    </div>
+  </div>
+  <div class="callout"><strong>Product intent:</strong> cut waiting without weakening the file — gate quality up front, don’t fake speed by skipping evidence.</div>
+  <div class="meta"><span>Internal walkthrough</span><span>8 / 16</span></div>
+</section>
+
+<!-- 9 -->
+<section class="slide">
+  <p class="eyebrow">Challenge #3</p>
+  <h2>Appraisals &amp; comparables</h2>
+  <div class="grid-2">
+    <div class="card">
+      <h3>Appraiser desk <code>/appraiser</code></h3>
+      <ul>
+        <li>Pending valuations + stale comps summary</li>
+        <li>Queue rows open the appraisal file</li>
+        <li>Done unblocks Officer Ready-to-decide</li>
+        <li>Full board: <code>/appraisals</code>, comps: <code>/appraisals/comparables</code></li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Honest limit</h3>
+      <ul>
+        <li>Demo = property comps + 6‑month stale flag</li>
+        <li>Real DBE appraisal = technical / market / financial / ESIA / site</li>
+        <li>Industrial assets often have no good comps — say so</li>
+        <li>Staleness illustrates “current evidence”, not DBE method</li>
+      </ul>
+    </div>
+  </div>
+  <div class="meta"><span>Internal walkthrough</span><span>9 / 16</span></div>
+</section>
+
+<!-- 10 -->
+<section class="slide">
+  <p class="eyebrow">Book &amp; cash</p>
+  <h2>Loans, schedule, disbursement, payments</h2>
+  <div class="grid-3">
+    <div class="card">
+      <h3>Booking</h3>
+      <ul>
+        <li>Financed principal = requested − down</li>
+        <li>Sizer maths shared FE/BE</li>
+        <li>Grace capped to term − 1 month</li>
+        <li>Re-book blocked</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Milestones</h3>
+      <ul>
+        <li>Verify before disburse</li>
+        <li>Tranches cannot exceed principal</li>
+        <li>Reject frees capacity</li>
+        <li>State machine returns 422 on misuse</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Payments</h3>
+      <ul>
+        <li>Mark Due / Paid / Missed</li>
+        <li>Misses move watchlist Amber → Red</li>
+        <li>Catch-up can step risk back</li>
+        <li>Borrower sees own dues</li>
+      </ul>
+    </div>
+  </div>
+  <p class="body" style="margin-top:6mm">Loan book = portfolio by watchlist. Continuous file lives under <code>/loans/[id]</code> and <code>/applications/[id]</code>.</p>
+  <div class="meta"><span>Internal walkthrough</span><span>10 / 16</span></div>
+</section>
+
+<!-- 11 -->
+<section class="slide">
+  <p class="eyebrow">Challenge #1</p>
+  <h2>Early warning</h2>
+  <div class="grid-2">
+    <div class="card">
+      <h3>What you see</h3>
+      <ul>
+        <li><code>/early-warning</code> — Amber/Red with named next actions</li>
+        <li>Desk triage pulls the same severity signal</li>
+        <li>Alerts / notifications for acknowledgement paths</li>
+        <li>Follow-up notes with next action text on the file</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>What it is not</h3>
+      <ul>
+        <li>Not a trained ML NPL model</li>
+        <li>Not wired to core banking or mobile money</li>
+        <li>Rules are transparent demo heuristics (missed payments → risk)</li>
+        <li>Pilot thesis: weekly human review of every Amber/Red — Zulu Fund never decides alone</li>
+      </ul>
+    </div>
+  </div>
+  <div class="meta"><span>Internal walkthrough</span><span>11 / 16</span></div>
+</section>
+
+<!-- 12 -->
+<section class="slide">
+  <p class="eyebrow">Other desks</p>
+  <h2>Borrower, products, sizer, insight</h2>
+  <div class="grid-2">
+    <div class="card">
+      <h3>Borrower <code>/borrower</code></h3>
+      <ul>
+        <li>Facilities + due payments for that login only</li>
+        <li>Can start applications; cannot decide or appraise</li>
+        <li>Role-scoped tour: facilities → payments → applications</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Products &amp; sizer</h3>
+      <ul>
+        <li>Loan products with LTV / amount / term / equity bands</li>
+        <li>Sizer is the shared amortization playground</li>
+        <li>Product-cap warnings can fire on applications</li>
+      </ul>
+    </div>
+  </div>
+  <div class="grid-2" style="margin-top:5mm">
+    <div class="card">
+      <h3>Insight</h3>
+      <ul>
+        <li>Reports + CSV exports</li>
+        <li>Activity / audit log</li>
+        <li>Settings + users &amp; roles (Officer)</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Marketing site</h3>
+      <ul>
+        <li>Home, About, Features, How it works, Contact</li>
+        <li><code>/pilot</code> exists but stays off primary nav</li>
+        <li>Public chrome ≠ operate sidebar</li>
+      </ul>
+    </div>
+  </div>
+  <div class="meta"><span>Internal walkthrough</span><span>12 / 16</span></div>
+</section>
+
+<!-- 13 -->
+<section class="slide">
+  <p class="eyebrow">Guidance</p>
+  <h2>Onboarding tours (role-scoped)</h2>
+  <div class="grid-3">
+    <div class="card">
+      <h3>Officer</h3>
+      <ul>
+        <li>Desk overview</li>
+        <li>Lending path</li>
+        <li>Watchlist / early warning</li>
+        <li>Decision aha → ZT-1001</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Appraiser</h3>
+      <ul>
+        <li>Valuation desk</li>
+        <li>Queue + appraisals list</li>
+        <li>No early-warning / loan-book steps</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Borrower</h3>
+      <ul>
+        <li>Facilities home</li>
+        <li>Payments &amp; applications</li>
+        <li>Never points at blocked routes</li>
+      </ul>
+    </div>
+  </div>
+  <p class="body" style="margin-top:6mm">Progress stored per role in <code>localStorage</code> (<code>zulu-fund-onboarding-v2-&lt;role&gt;</code>). Replay from the Tour control in the app header.</p>
+  <div class="meta"><span>Internal walkthrough</span><span>13 / 16</span></div>
+</section>
+
+<!-- 14 -->
+<section class="slide">
+  <p class="eyebrow">Data</p>
+  <h2>Seed, scale, and what “12k” means</h2>
+  <div class="grid-2">
+    <div class="card">
+      <h3>Narrative seed (always)</h3>
+      <ul>
+        <li>~6 applications, linked loans, payments, users</li>
+        <li>ZT-1001 ready path; Hanna / others cover missing-docs &amp; risk stories</li>
+        <li>File DB: <code>backend/zulu_fund_demo.db</code> — delete to reseed</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Scale seed (optional)</h3>
+      <ul>
+        <li><code>ZULU_FUND_SCALE_SEED=12000</code> appends bulk fictional rows once</li>
+        <li>Prod Cloud Run uses memory + 12k for capacity demos</li>
+        <li>UI uses lite lists + caps so the desk stays usable</li>
+        <li>First cold load can be slow — expected</li>
+      </ul>
+    </div>
+  </div>
+  <div class="callout"><strong>FX:</strong> UI toggle uses a fixed demo rate (1 USD = 162 ETB), labelled as non-live. Do not quote as market.</div>
+  <div class="meta"><span>Internal walkthrough</span><span>14 / 16</span></div>
+</section>
+
+<!-- 15 -->
+<section class="slide">
+  <p class="eyebrow">Gaps</p>
+  <h2>Known limits — say these in demos</h2>
+  <ul class="plain big-list">
+    <li><strong>Store:</strong> SQLite / memory — planned PostgreSQL + real migrations later.</li>
+    <li><strong>Auth:</strong> shared demo password; OIDC not wired to an IdP.</li>
+    <li><strong>Affordability:</strong> payment ≤ 50% of promoter income — proxy only; DBE uses project cash flow.</li>
+    <li><strong>Appraisal:</strong> comps ≠ full project appraisal.</li>
+    <li><strong>Rates / equity:</strong> demo product bands; confirm live DBE figures at immersion.</li>
+    <li><strong>Scale:</strong> SME/lease ticket sizes — proves workflow, not DBE average loan size.</li>
+    <li><strong>Integrations:</strong> no core banking, CBS, mobile money, or document vault.</li>
+    <li><strong>Decisioning:</strong> no auto-approve; human + note required.</li>
+  </ul>
+  <div class="meta"><span>Internal walkthrough</span><span>15 / 16</span></div>
+</section>
+
+<!-- 16 -->
+<section class="slide dark">
+  <p class="eyebrow" style="color:#9fd9c9">How to demo</p>
+  <h2 style="color:#fff">15‑minute internal script</h2>
+  <div class="grid-2">
+    <div class="card">
+      <h3>Path A — Officer happy path</h3>
+      <ul>
+        <li>Login as officer → desk triage</li>
+        <li>Open ZT-1001 → show unlocked decision</li>
+        <li>Approve → book → open loan file</li>
+        <li>Jump to early warning / Amber story on another loan</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Path B — Role contrast</h3>
+      <ul>
+        <li>Appraiser: finish / stale comps → unblock</li>
+        <li>Borrower: only Abebe’s facilities</li>
+        <li>Show blocked nav / 403 on decide if you try</li>
+        <li>Replay Tour per role</li>
+      </ul>
+    </div>
+  </div>
+  <p class="body" style="margin-top:7mm;color:#9fd9c9">Urls: <strong style="color:#fff">https://fund.zulu-tech.com</strong> · API health <strong style="color:#fff">https://api.fund.zulu-tech.com/health</strong> · Repo <code style="background:#24332e;color:#c5e6dc">zulu-tech-lending-platform</code></p>
+  <div class="meta"><span>Zulu Fund · Internal only</span><span>16 / 16</span></div>
+</section>
+
+</body>
+</html>

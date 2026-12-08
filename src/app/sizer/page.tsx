@@ -1,8 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useStore } from "@/lib/store";
-import Sizer, { type SizerInputs } from "@/components/Sizer";
+import SizingWorkspace from "@/components/SizingWorkspace";
+import { type SizerInputs } from "@/components/Sizer";
 import { calculateSizer } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 
@@ -46,24 +48,31 @@ export default function SizerPage() {
       <header className="zf-page-head">
         <div>
           <h1 className="zf-h1">Loan sizer</h1>
-          <p className="zf-lede">Amortising terms with an optional grace period.</p>
+          <p className="zf-lede">
+            Sandbox — pick a product option and refine terms. Nothing is saved until you use it on an application.
+          </p>
         </div>
+        <Button asChild size="sm" variant="secondary">
+          <Link href="/applications/new">New application</Link>
+        </Button>
       </header>
 
-      <Sizer
-        initialAmount={1000000}
-        initialDownPayment={250000}
-        initialRate={settings.defaultRatePct}
-        initialTerm={15}
+      <SizingWorkspace
+        sandbox
+        amount={1000000}
+        down={250000}
         propertyValue={1250000}
         monthlyIncome={85000}
+        rate={settings.defaultRatePct}
+        termYears={15}
+        graceYears={0}
         onInputsChange={setSizerInputs}
       />
 
       <section className="rounded-zf-lg border border-zf-border bg-zf-surface p-4 shadow-zf">
         <h2 className="text-[13px] font-semibold text-zf-ink">Check against the server</h2>
         <p className="mt-1 text-[12px] text-zf-muted">
-          Sends the inputs above — including grace and extra payment — and compares answers.
+          Sends the refined inputs above — including grace and extra payment — and compares answers.
         </p>
         <Button size="sm" onClick={() => void checkServer()} className="mt-3">
           Calculate on the server

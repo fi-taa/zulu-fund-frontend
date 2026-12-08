@@ -185,6 +185,7 @@ export async function updateApplication(id: string, patch: Partial<Application>)
   if (patch.propertyValue !== undefined) body.property_value = patch.propertyValue;
   if (patch.termYears !== undefined) body.term_years = patch.termYears;
   if (patch.annualRatePct !== undefined) body.annual_rate_pct = patch.annualRatePct;
+  if (patch.graceYears !== undefined) body.grace_years = patch.graceYears;
   if (patch.status !== undefined) body.status = patch.status;
   // Optional linked loan product (Cycle 12 backend): a string id links,
   // null unlinks, 422 on an unknown id, 409 on a decided application.

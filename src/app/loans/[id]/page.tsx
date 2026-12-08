@@ -43,14 +43,14 @@ function localLoanSchedule(loan: Loan): LoanSchedule {
 
 export default function LoanDetailPage() {
   const params = useParams();
-  const { loans, applications, loaded, formatMoney } = useStore();
+  const { loans, applications, products, loaded, formatMoney } = useStore();
   const [risk, setRisk] = useState<RiskScore | null>(null);
   const [riskSource, setRiskSource] = useState<"server" | "local">("local");
   const [auditEntries, setAuditEntries] = useState<AuditEntry[] | null>(null);
   const [serverSchedule, setServerSchedule] = useState<LoanSchedule | null>(null);
   const [scheduleSource, setScheduleSource] = useState<"loading" | "server" | "local">("loading");
   const [followUps, setFollowUps] = useState<FollowUp[] | null>(null);
-  const [tab, setTab] = useState("watch");
+  const [tab, setTab] = useState("overview");
   useEffect(() => {
     let cancelled = false;
     void getRiskScore(String(params.id))
@@ -93,6 +93,7 @@ export default function LoanDetailPage() {
   const notesAndFollowUps: NoteOrFollowUp[] = mergeNotesAndFollowUps(loan.notes, followUps ?? []);
   const owned = notesAndFollowUps.find((n) => n.nextAction);
   const tabs = [
+    { id: "overview", label: "Overview" },
     { id: "watch", label: "Watch", badge: loan.watchlist },
     { id: "milestones", label: "Milestones" },
     { id: "schedule", label: "Schedule" },
@@ -150,6 +151,48 @@ export default function LoanDetailPage() {
       <FileTabs tabs={tabs} active={tab} onChange={setTab} />
 
       <div role="tabpanel" aria-labelledby={`tab-${tab}`} className="space-y-5">
+        {tab === "overview" && (
+          <section className="zf-card space-y-4">
+            <div>
+              <h2 className="font-semibold text-zf-ink">As booked</h2>
+              <p className="text-[12px] text-zf-muted">
+                Terms are fixed on this facility. To size another product, open the application file.
+              </p>
+            </div>
+            <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {[
+                ["Principal", formatMoney(loan.principal)],
+                ["Rate", `${loan.annualRatePct}%`],
+                ["Term", `${loan.termYears} years`],
+                ["Grace", `${loan.graceYears ?? 0} year(s)`],
+                [(loan.graceYears ?? 0) > 0 ? "Payment (after grace)" : "Monthly payment", formatMoney(loan.monthlyPayment)],
+                ["Watchlist", loan.watchlist],
+                ["Disbursement", loan.disbursementStage ?? "—"],
+                ["Start date", loan.startDate],
+                [
+                  "Loan product",
+                  app?.productId
+                    ? (products.find((p) => p.id === app.productId)?.name ?? app.productId)
+                    : "—",
+                ],
+              ].map(([k, v]) => (
+                <div key={k}>
+                  <dt className="text-xs font-semibold uppercase tracking-wide text-zf-muted">{k}</dt>
+                  <dd className="zf-num font-semibold text-zf-ink">{v}</dd>
+                </div>
+              ))}
+            </dl>
+            {app && (
+              <p className="text-[13px] text-zf-ink">
+                <Link href={`/applications/${app.id}`} className="font-semibold text-zf-action hover:underline">
+                  Open application file {app.id}
+                </Link>
+                {" — "}sizing, documents and decision trail.
+              </p>
+            )}
+          </section>
+        )}
+
         {tab === "watch" && (
           <section className={`zf-card ${loan.watchlist === "Red" ? "border-l-4 border-l-zf-danger" : loan.watchlist === "Amber" ? "border-l-4 border-l-zf-warn" : ""}`}>
             <h2 className="font-semibold">Why this risk score? ({shownRisk.riskScore}/100 — {shownRisk.level})</h2>
