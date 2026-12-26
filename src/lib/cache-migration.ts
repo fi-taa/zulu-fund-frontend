@@ -114,6 +114,16 @@ function migrateCachedLoan(loan: Loan, applications: Application[]): Loan {
   };
 }
 
+// The browser cache may survive an account change. Never persist officer analysis.
+function publicCache(data: DemoCacheData): DemoCacheData {
+  return { ...data, applications: data.applications.map(app => ({
+    ...app, documents: (app.documents ?? []).map(({ aiReason: _reason, ...doc }) => ({
+      ...doc, stage: doc.stage === "ai_failed" ? "replacement_required" as const :
+        doc.stage === "pending_review" ? "submitted" as const : doc.stage,
+    })),
+  })) };
+}
+
 /**
  * Read the demo cache: v2 first; if there is no v2 entry, migrate a v1
  * entry in place (write v2, delete v1) and return the migrated data.
@@ -125,7 +135,9 @@ export function loadDemoCache(storage: DemoCacheStorage): DemoCacheData | null {
     if (v2) {
       const parsed: unknown = JSON.parse(v2);
       if (isRecord(parsed) && Array.isArray(parsed.applications)) {
-        return parsed as unknown as DemoCacheData;
+        const clean = publicCache(parsed as unknown as DemoCacheData);
+        if (JSON.stringify(clean) !== v2) storage.setItem(DEMO_CACHE_KEY, JSON.stringify(clean));
+        return clean;
       }
     }
     const v1 = storage.getItem(DEMO_CACHE_KEY_V1);
@@ -136,12 +148,12 @@ export function loadDemoCache(storage: DemoCacheStorage): DemoCacheData | null {
       } catch { /* corrupt JSON: unusable, drop it below */ }
       if (migrated) {
         try {
-          storage.setItem(DEMO_CACHE_KEY, JSON.stringify(migrated));
+          storage.setItem(DEMO_CACHE_KEY, JSON.stringify(publicCache(migrated)));
         } catch { /* best-effort */ }
         try {
           storage.removeItem(DEMO_CACHE_KEY_V1);
         } catch { /* best-effort */ }
-        return migrated;
+        return publicCache(migrated);
       }
       // Unusable v1 value: drop it so it can never be read again.
       try {
@@ -158,7 +170,7 @@ export function saveDemoCache(
   data: DemoCacheData,
 ): void {
   try {
-    storage.setItem(DEMO_CACHE_KEY, JSON.stringify(data));
+    storage.setItem(DEMO_CACHE_KEY, JSON.stringify(publicCache(data)));
     storage.removeItem(DEMO_CACHE_KEY_V1);
   } catch { /* demo cache is best-effort */ }
 }

@@ -264,6 +264,7 @@ export default function Nav({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
   const { notifications, user } = useStore();
+  const onboarding = useOnboardingOptional();
   const unread = notifications.filter((n) => !n.read).length;
   if (isAuthRoute(pathname)) {
     return <div className="mkt-light min-h-dvh bg-[#f4f7f6]">{children}</div>;
@@ -302,7 +303,6 @@ export default function Nav({ children }: { children: React.ReactNode }) {
   }
 
   const crumbs = breadcrumbs(pathname);
-  const onboarding = useOnboardingOptional();
   const role: Role = user?.role ?? "Officer";
   return (
     <div className="flex min-h-screen">

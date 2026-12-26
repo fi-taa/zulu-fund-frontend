@@ -67,6 +67,7 @@ export default function ApplicationDetailPage() {
   const searchParams = useSearchParams();
   const {
     applications,
+    user,
     appraisals,
     loans,
     products,
@@ -106,7 +107,7 @@ export default function ApplicationDetailPage() {
     return () => {
       cancelled = true;
     };
-  }, [params.id]);
+  }, [params.id, user?.id, user?.role, tab]);
 
   useEffect(() => {
     const found = applications.find((a) => a.id === params.id);
@@ -260,7 +261,7 @@ export default function ApplicationDetailPage() {
     source: "notes",
   }));
   const trailSystem: TrailItem[] =
-    auditEntries?.map((e) => ({
+    auditEntries?.filter(e => user?.role === "Officer" || !e.action.startsWith("Document ")).map((e) => ({
       id: `a-${e.id}`,
       date: e.createdAt,
       kind: e.action,

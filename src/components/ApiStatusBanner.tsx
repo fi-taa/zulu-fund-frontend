@@ -1,7 +1,7 @@
 "use client";
 
 import { useStore } from "@/lib/store";
-import { API_BASE_URL as API_URL } from "@/lib/api";
+
 
 export default function ApiStatusBanner() {
   const { loaded, apiError, actionError } = useStore();
@@ -35,14 +35,8 @@ export default function ApiStatusBanner() {
               <span className="h-2 w-2 rounded-full bg-zf-warn" aria-hidden="true" />
               Offline
             </span>
-            <span>Server not reachable ({API_URL}). Changes will not be saved until it is back.</span>
-            {API_URL.includes("localhost") || API_URL.includes("127.0.0.1") ? (
-              <span className="text-zf-warn-ink/80">
-                Start with <code className="rounded-zf-sm bg-white/70 px-1.5 py-0.5 font-mono text-xs">cd backend &amp;&amp; uvicorn main:app --reload --port 8000</code> then refresh.
-              </span>
-            ) : (
-              <span className="text-zf-warn-ink/80">Refresh after the API is back, or sign in again if your session expired.</span>
-            )}
+            <span>{apiError}</span>
+            <span>Check the connection or sign in again.</span>
           </p>
         </div>
       )}

@@ -3,6 +3,8 @@
 @tailwind utilities;
 
 :root {
+  --font-source-sans: "Source Sans 3 Variable";
+  --font-source-serif: "Source Serif 4 Variable";
   color-scheme: light;
   /* Teal-tinted operate neutrals — daylight desk, not raw slate */
   --zf-bg: #f3f7f6;
