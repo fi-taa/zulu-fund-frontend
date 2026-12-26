@@ -48,7 +48,7 @@ export default function NewApplicationPage() {
     });
     setSaving(false);
     if (!r.ok || !r.application) { setError(r.error ?? "Could not create the application."); return; }
-    router.push(`/applications/${r.application.id}`);
+    router.push(`/applications/${r.application.id}?tab=docs`);
   };
   const fieldError = (key: string) =>
     errors[key] ? <p className="mt-1 text-sm text-zf-danger-ink" role="alert">{errors[key]}</p> : null;
@@ -57,7 +57,7 @@ export default function NewApplicationPage() {
       <Link href="/applications" className="text-sm font-semibold hover:underline">← Back to the officer queue</Link>
       <header>
         <h1 className="zf-h1">New project application</h1>
-        <p className="zf-lede">A DBE-style project application: promoter, project, sector, equity, grace period and collateral. Documents start incomplete — the officer chases them from the checklist.</p>
+        <p className="zf-lede">A DBE-style project application: promoter, project, sector, equity, grace period and collateral. Next, attach each required document for officer review.</p>
       </header>
       <section className="zf-card">
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

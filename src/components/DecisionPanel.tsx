@@ -39,6 +39,7 @@ export default function DecisionPanel({
     );
   }
 
+  const docsReady = application.documents.length > 0 && application.documents.every(d => !d.required || (d.complete && d.stage === "approved"));
   const decide = async (outcome: DecisionOutcome) => {
     if (!appraisalDone) return;
     setError(null);
@@ -82,10 +83,11 @@ export default function DecisionPanel({
       </Field>
       {error && <p className="mt-2 text-sm text-zf-danger-ink" role="alert">{error}</p>}
       <div className="mt-3 flex flex-wrap gap-2">
-        <Button disabled={disabled} onClick={() => void decide("Approved")}>Approve</Button>
+        <Button disabled={disabled || !docsReady} onClick={() => void decide("Approved")}>Approve</Button>
         <Button disabled={disabled} variant="secondary" onClick={() => void decide("Request more info")}>Request more info</Button>
         <Button disabled={disabled} variant="danger" onClick={() => void decide("Declined")}>Decline</Button>
       </div>
+      {!docsReady && <p className="mt-2 text-sm text-zf-warn-ink">Approve all required attachments in Docs first.</p>}
       {(blocked || noteTooShort) && (
         <p className="mt-2 text-xs text-zf-faint">
           {blocked

@@ -1,6 +1,6 @@
 // Zulu Fund — typed API client for the FastAPI backend.
 //
-// Base URL from NEXT_PUBLIC_ZULU_FUND_API_URL, default http://localhost:8000.
+// Next proxies browser requests to the configured FastAPI origin.
 // The FastAPI backend returns snake_case JSON; this client maps it to the
 // camelCase types in src/lib/types.ts. Every function throws an ApiError
 // (with .status) on failure so callers can fall back to local demo data.
@@ -30,8 +30,7 @@ import type {
   ScoringRules,
 } from "./types";
 
-export const API_BASE_URL =
-  process.env.NEXT_PUBLIC_ZULU_FUND_API_URL ?? "http://localhost:8000";
+export const API_BASE_URL = "";
 
 export class ApiError extends Error {
   status: number;
@@ -74,7 +73,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
       },
     });
   } catch {
-    throw new ApiError(0, `Cannot reach the Zulu Fund server at ${API_BASE_URL} — is the Zulu Fund server running?`);
+    throw new ApiError(0, `Cannot reach the Zulu Fund API. Check that both servers are running.`);
   }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
@@ -89,7 +88,15 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 type AnyObj = Record<string, unknown>;
 
 function mapDocument(d: AnyObj): DocumentItem {
-  return { id: d.id as string, label: d.label as string, required: Boolean(d.required), complete: Boolean(d.complete) };
+  return {
+    stage: d.stage as DocumentItem["stage"],
+    revision: d.revision as string | undefined,
+    mediaType: d.media_type as string | undefined,
+    aiReason: d.ai_reason as string | undefined,
+    reviewedBy: d.reviewed_by as string | undefined,
+    reviewedAt: d.reviewed_at as string | undefined,
+    reviewNote: d.review_note as string | undefined,
+    id: d.id as string, label: d.label as string, required: Boolean(d.required), complete: Boolean(d.complete) };
 }
 function mapNote(n: AnyObj): FollowUpNote {
   // The action's key differs by record: embedded notes (on applications
@@ -101,6 +108,7 @@ function mapNote(n: AnyObj): FollowUpNote {
 function mapApplication(a: AnyObj): Application {
   return {
     id: a.id as string,
+    documentOwner: a.document_owner as string | undefined,
     applicantName: a.applicant_name as string,
     phone: a.phone as string,
     email: a.email as string,
@@ -199,12 +207,35 @@ export async function makeDecision(id: string, outcome: DecisionOutcome, note: s
   });
   return mapApplication(data.application);
 }
-export async function toggleDocument(applicationId: string, documentId: string): Promise<Application> {
-  const data = await request<{ application: AnyObj }>(`/api/applications/${applicationId}/documents`, {
-    method: "POST", body: JSON.stringify({ document_id: documentId }),
-  });
+export type DocumentAction = { file: File } | { decision: "approve" | "reject"; note: string };
+
+function documentPath(id: string, doc: DocumentItem) {
+  return `/api/applications/${encodeURIComponent(id)}/documents/${encodeURIComponent(doc.id)}`;
+}
+
+export async function changeDocument(id: string, doc: DocumentItem, action: DocumentAction) {
+  const path = documentPath(id, doc);
+  const data = "file" in action
+    ? await request<{ application: AnyObj }>(`${path}/attachment?revision=${doc.revision ?? ""}`, {
+        method: "PUT", headers: { "Content-Type": action.file.type }, body: action.file,
+      })
+    : await request<{ application: AnyObj }>(`${path}/review`, {
+        method: "POST", body: JSON.stringify({ ...action, revision: doc.revision }),
+      });
   return mapApplication(data.application);
 }
+
+export async function downloadDocument(id: string, doc: DocumentItem) {
+  const res = await fetch(`${API_BASE_URL}${documentPath(id, doc)}/attachment?revision=${doc.revision}`,
+    { headers: bearerHeaders(), cache: "no-store" });
+  if (!res.ok) throw new Error("Could not retrieve the attachment. Refresh and try again.");
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(await res.blob());
+  link.download = `${id}-${doc.id}.${doc.mediaType?.split("/")[1] ?? "bin"}`;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+}
+
 export async function addApplicationNote(id: string, text: string, nextAction: string, author: string): Promise<Application> {
   const data = await request<{ application: AnyObj }>(`/api/applications/${id}/notes`, {
     method: "POST", body: JSON.stringify({ text, next_action: nextAction, author }),
@@ -780,7 +811,7 @@ export async function exportCsv(kind: CsvExportKind): Promise<string> {
   try {
     res = await fetch(`${API_BASE_URL}/api/reports/export/${kind}.csv`);
   } catch {
-    throw new ApiError(0, `Cannot reach the Zulu Fund server at ${API_BASE_URL} — is the Zulu Fund server running?`);
+    throw new ApiError(0, `Cannot reach the Zulu Fund API. Check that both servers are running.`);
   }
   if (!res.ok) throw new ApiError(res.status, `CSV export failed: ${res.status}`);
   return res.text();

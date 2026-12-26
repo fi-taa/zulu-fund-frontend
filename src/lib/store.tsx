@@ -2,8 +2,7 @@
 
 // Zulu Fund — client store.
 // Primary source of truth: the FastAPI backend, reached through the typed
-// client in src/lib/api.ts (NEXT_PUBLIC_ZULU_FUND_API_URL, default
-// http://localhost:8000). If the backend is not running, the store falls
+// client in src/lib/api.ts through the Next.js proxy. If the backend is not running, the store falls
 // back to local demo data / the localStorage demo cache (key
 // zulu-fund-demo-v2 — see src/lib/cache-migration.ts for the v1 -> v2
 // migration) so the demo still opens — and says so (apiError).
@@ -70,7 +69,7 @@ interface StoreState {
   loaded: boolean;
   apiError: string | null;
   // Last write the server REJECTED (HTTP error, not unreachable): the
-  // fire-and-forget actions (document toggles, payment marks) have no
+  // fire-and-forget actions (payment marks) have no
   // result for their caller to show, so the banner shows this instead.
   // Result-returning actions surface their error inline at the call
   // site and do not set this.
@@ -82,7 +81,7 @@ interface StoreActions {
   setSession: (user: DemoUser | null) => void;
   formatMoney: (etb: number) => string;
   updateApplication: (id: string, patch: Partial<Application>) => Promise<{ ok: boolean; error?: string }>;
-  toggleDocument: (applicationId: string, documentId: string) => Promise<void>;
+  changeDocument: (...args: Parameters<typeof api.changeDocument>) => Promise<void>;
   setAppraisal: (appraisal: Appraisal) => Promise<{ ok: boolean; error?: string }>;
   makeDecision: (
     applicationId: string,
@@ -249,27 +248,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  const toggleDocument = useCallback(async (applicationId: string, documentId: string) => {
-    setActionError(null);
-    try {
-      const application = await api.toggleDocument(applicationId, documentId);
-      setApplications((prev) => prev.map((a) => (a.id === applicationId ? application : a)));
-    } catch (e) {
-      // Cycle 14: same unreachable-only rule — a server rejection
-      // must not flip the checkbox locally (the server still says
-      // the document is missing). The banner shows the rejection.
-      if (!isUnreachable(e)) {
-        setActionError(`Could not update the document: ${errorMessage(e, "the server rejected the change.")}`);
-        return;
-      }
-      setApplications((prev) =>
-        prev.map((a) => {
-          if (a.id !== applicationId) return a;
-          const documents = a.documents.map((d) => (d.id === documentId ? { ...d, complete: !d.complete } : d));
-          return { ...a, documents };
-        }),
-      );
-    }
+  const changeDocument = useCallback(async (...args: Parameters<typeof api.changeDocument>) => {
+    const application = await api.changeDocument(...args);
+    setApplications((prev) => prev.map((a) => a.id === application.id ? application : a));
   }, []);
 
   const todayIso = () => new Date().toISOString().slice(0, 10);
@@ -348,43 +329,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         void refreshNotifications();
         return { ok: true };
       } catch (e) {
-        // Cycle 14: a server rejection (e.g. the appraisal is not Done,
-        // the application is already decided) must reach the caller —
-        // recording it locally would show a decision the server
-        // refused. Demo mode still records locally, but only when the
-        // backend is genuinely unreachable.
-        if (!isUnreachable(e)) return { ok: false, error: errorMessage(e, "Could not record the decision.") };
-        // Demo mode: the backend is down, but a decision is the core of
-        // this product — record it locally instead of failing silently.
-        // Previously this returned { ok: false } with no fallback, so in
-        // demo mode no decision could ever be recorded.
-        const applicantName = applications.find((a) => a.id === applicationId)?.applicantName ?? applicationId;
-        const title =
-          outcome === "Approved"
-            ? `Application approved: ${applicantName}`
-            : outcome === "Declined"
-              ? `Application declined: ${applicantName}`
-              : `More information requested: ${applicantName}`;
-        setApplications((prev) =>
-          prev.map((a) =>
-            a.id === applicationId
-              ? {
-                  ...a,
-                  status: "Decided",
-                  decision: { outcome, note, decidedAt: todayIso(), decidedBy: role },
-                }
-              : a,
-          ),
-        );
-        // Demo mode has no server to notify — create the notification
-        // locally in the server's shape (next NT-nn id, today's date,
-        // unread, link to the application), or the notifications page
-        // would stay silent about a decision just made.
-        appendLocalNotification({ title, body: `${applicationId} — ${note}`, href: `/applications/${applicationId}` });
-        return { ok: true };
+        return { ok: false, error: errorMessage(e, "Could not record the decision.") };
       }
-    },
-    [role, applications, refreshNotifications, appendLocalNotification],
+    }, [role, refreshNotifications],
   );
 
   const markPayment = useCallback(async (loanId: string, paymentId: string, status: PaymentStatus) => {
@@ -555,54 +502,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setApplications((prev) => [...prev, application]);
       return { ok: true, application };
     } catch (e) {
-      // Cycle 14: a server rejection (e.g. 422 on a bad product id)
-      // is surfaced — creating the application locally would send
-      // the user to a detail page for an application the server
-      // never stored. Only an unreachable backend creates locally.
-      if (!isUnreachable(e)) return { ok: false, error: errorMessage(e, "Could not create the application.") };
-      // Demo mode: create locally so the "New application" forms work
-      // without the backend. Previously this returned an error and the
-      // form could never succeed in demo mode.
-      const maxId = applications.reduce((m, a) => {
-        const n = Number(a.id.replace(/^ZT-/, ""));
-        return Number.isFinite(n) ? Math.max(m, n) : m;
-      }, 1000);
-      const application: Application = {
-        id: `ZT-${maxId + 1}`,
-        applicantName: input.applicantName,
-        phone: input.phone,
-        email: input.email,
-        monthlyIncome: input.monthlyIncome,
-        requestedAmount: input.requestedAmount,
-        downPayment: input.downPayment,
-        propertyValue: input.propertyValue,
-        propertyType: input.propertyType,
-        location: input.location,
-        termYears: input.termYears,
-        annualRatePct: input.annualRatePct,
-        status: "New",
-        createdAt: todayIso(),
-        sector: input.sector,
-        projectName: input.projectName,
-        graceYears: input.graceYears ?? 0,
-        collateral: input.collateral,
-        milestones: input.milestones ?? [],
-        // Demo mode: keep the linked product locally so the detail
-        // page can still show it without the backend.
-        productId: input.productId ?? undefined,
-        documents: [
-          { id: "id", label: "Promoter ID & business registration", required: true, complete: false },
-          { id: "income", label: "Feasibility study & business plan", required: true, complete: false },
-          { id: "bank", label: "Financial projections (3 years) & bank statements", required: true, complete: false },
-          { id: "title", label: "Collateral documents (title / machinery)", required: true, complete: false },
-          { id: "photo", label: "Environmental & Social Impact Assessment (ESIA)", required: true, complete: false },
-        ],
-        notes: [],
-      };
-      setApplications((prev) => [...prev, application]);
-      return { ok: true, application };
+      return { ok: false, error: errorMessage(e, "Connect to the server to create an application.") };
     }
-  }, [applications]);
+  }, []);
 
   const bookLoan = useCallback(async (applicationId: string) => {
     try {
@@ -695,11 +597,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       applications, appraisals, loans, products, borrowers, alerts,
       notifications, users, settings, reports, disbursedEtb, bookedDisbursedEtb, currency, role, user, loaded, apiError, actionError,
       setCurrency, setSession, formatMoney,
-      updateApplication, toggleDocument, setAppraisal, makeDecision,
+      updateApplication, changeDocument, setAppraisal, makeDecision,
       markPayment, addFollowUpNote, refresh, addApplication, bookLoan,
       acknowledgeAlert, markNotificationRead, markAllNotificationsRead, saveSettings, changeUserRole,
     }),
-    [applications, appraisals, loans, products, borrowers, alerts, notifications, users, settings, reports, disbursedEtb, bookedDisbursedEtb, currency, role, user, loaded, apiError, actionError, formatMoney, setSession, updateApplication, toggleDocument, setAppraisal, makeDecision, markPayment, addFollowUpNote, refresh, addApplication, bookLoan, acknowledgeAlert, markNotificationRead, markAllNotificationsRead, saveSettings, changeUserRole],
+    [applications, appraisals, loans, products, borrowers, alerts, notifications, users, settings, reports, disbursedEtb, bookedDisbursedEtb, currency, role, user, loaded, apiError, actionError, formatMoney, setSession, updateApplication, changeDocument, setAppraisal, makeDecision, markPayment, addFollowUpNote, refresh, addApplication, bookLoan, acknowledgeAlert, markNotificationRead, markAllNotificationsRead, saveSettings, changeUserRole],
   );
 
   // No JSX in this file (createElement instead): the store is
