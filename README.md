@@ -878,15 +878,17 @@ uvicorn main:app --reload --port 8000
 
 API: http://localhost:8000 · Docs: http://localhost:8000/docs · Health: http://localhost:8000/health
 
-### 2. Frontend (Next.js) — in another terminal, from the project root
+### 2. Frontend (Next.js) — from `zulu-fund-frontend`
 
 ```bash
 npm install
 npm run dev
 ```
 
-Open http://localhost:3000. The frontend calls the backend at
-`NEXT_PUBLIC_ZULU_FUND_API_URL` (default `http://localhost:8000`).
+The frontend proxies `/api/*` requests through Next.js to
+`ZULU_API_ORIGIN` (default `http://127.0.0.1:8000`). In a packaged checkout
+with the sibling backend included, `npm run local` sets up and starts both
+servers.
 
 **Backend not running?** The demo still opens: the UI falls back to the
 local demo data (and a `localStorage` cache) and shows an amber banner

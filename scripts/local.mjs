@@ -4,8 +4,10 @@ import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { createServer } from 'node:net';
+import { fileURLToPath } from 'node:url';
 
-const backend = resolve('zulu-fund-backend');
+const frontend = resolve(fileURLToPath(new URL('..', import.meta.url)));
+const backend = resolve(frontend, '..', 'zulu-fund-backend');
 const python = resolve(backend, process.platform === 'win32' ? '.venv-local/Scripts/python.exe' : '.venv-local/bin/python');
 const children = [];
 function stop(code) {
@@ -50,7 +52,7 @@ try {
     await delay(350);
   }
   console.log('FastAPI ready. When Next.js is ready, open http://localhost:3000/login');
-  start([process.execPath, next, 'dev', '-H', '127.0.0.1', '-p', '3000'], process.cwd(),
+  start([process.execPath, next, 'dev', '-H', '127.0.0.1', '-p', '3000'], frontend,
         {...env, ZULU_API_ORIGIN:'http://127.0.0.1:8000'});
 } catch (err) {
   console.error(err.message);
