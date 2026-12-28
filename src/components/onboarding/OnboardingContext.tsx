@@ -152,6 +152,6 @@ export function useOnboarding(): OnboardingApi {
   return ctx;
 }
 
-export function useOnboardingOptional(): OnboardingApi | null {
+export function useOnboardingOptional() {
   return useContext(OnboardingContext);
 }
