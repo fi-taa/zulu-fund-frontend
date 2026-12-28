@@ -134,7 +134,7 @@ export default function DocumentChecklist({ application }: { application: Applic
           <strong className="text-xl">{percent}%</strong>
         </div>
       </header>
-      {!application.decision && <p className="border-b border-zf-border bg-zf-raised px-5 py-3 text-xs text-zf-muted">One PDF (up to 25 pages), JPEG or PNG per document · 8 MiB max. OpenAI processes uploads. Use synthetic files in this demo.</p>}
+      {!application.decision && <p className="border-b border-zf-border bg-zf-raised px-5 py-3 text-xs text-zf-muted">One PDF (up to 25 pages), JPEG or PNG per document · 8 MiB max. Use synthetic files in this demo.</p>}
       {user?.role === "Borrower" && application.documentOwner !== user.id && <p className="p-4">Contact your officer to attach documents for this file.</p>}
       <ul className="divide-y divide-zf-border">
         {application.documents.map(doc => <Attachment key={`${application.id}-${doc.id}-${doc.revision}`} app={application} doc={doc} busy={busy} run={run} />)}
