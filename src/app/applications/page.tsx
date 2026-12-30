@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -37,6 +38,7 @@ function sortApps(list: Application[], sort: Sort): Application[] {
 }
 
 export default function ApplicationsPage() {
+  const router = useRouter();
   const { applications, loaded, formatMoney, addApplication } = useStore();
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState<"All" | ApplicationStatus>("All");
@@ -94,6 +96,7 @@ export default function ApplicationsPage() {
     const r = await addApplication(form);
     if (!r.ok) { setFormError(r.error ?? "Could not create the application."); return; }
     setShowForm(false);
+    if (r.application) router.push(`/applications/${r.application.id}?tab=docs`);
   };
 
   if (!loaded) return <LoadingSkeleton rows={6} label="Loading applications" />;
@@ -127,7 +130,7 @@ export default function ApplicationsPage() {
       {showForm && (
         <section className="zf-card">
           <h2 className="font-semibold">New application</h2>
-          <p className="text-sm text-zf-muted">Saved to the Zulu Fund server. Documents start incomplete.</p>
+          <p className="text-sm text-zf-muted">Next, attach each required document for officer review.</p>
           <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {([
               ["Applicant name", "applicantName", "text"],

@@ -40,7 +40,7 @@ describe("calculateSizer — full term plus grace_years", () => {
     expect(r.grace_interest_only).toBe(7500);
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const { url, init } = lastCall(fetchMock);
-    expect(url).toBe("http://localhost:8000/api/sizer/calculate");
+    expect(url).toBe("/api/sizer/calculate");
     expect(init.method).toBe("POST");
     expect(JSON.parse(String(init.body))).toEqual({
       principal: 750000,
@@ -181,7 +181,7 @@ describe("getFollowUps — named next action lives on the follow-up, not the loa
     expect(followUps).toHaveLength(1);
     expect(followUps[0].loanId).toBe("LN-2004");
     expect(followUps[0].nextAction).toBe("Schedule a call this week; discuss a revised plan.");
-    expect(lastCall(fetchMock).url).toBe("http://localhost:8000/api/follow-ups?loan_id=LN-2004");
+    expect(lastCall(fetchMock).url).toBe("/api/follow-ups?loan_id=LN-2004");
   });
 });
 
@@ -361,7 +361,7 @@ describe("application product link (Cycle 12)", () => {
       },
     });
     const p = await getProduct("PRD-PROJECT");
-    expect(lastCall(fetchMock).url).toBe("http://localhost:8000/api/products/PRD-PROJECT");
+    expect(lastCall(fetchMock).url).toBe("/api/products/PRD-PROJECT");
     expect(p.name).toBe("Project / Investment Loan");
     expect(p.maxLtvPct).toBe(80);
   });
@@ -429,7 +429,7 @@ describe("getDashboardStats / getReportsSummary — live cash disbursed vs booke
   it("getDashboardStats maps snake_case and keeps the live cash figure separate from the booked portfolio", async () => {
     const fetchMock = mockJson(statsBody);
     const s = await getDashboardStats();
-    expect(lastCall(fetchMock).url).toBe("http://localhost:8000/api/dashboard/stats");
+    expect(lastCall(fetchMock).url).toBe("/api/dashboard/stats");
     expect(s.applicationsWaiting).toBe(5);
     expect(s.decisionsReady).toBe(2);
     expect(s.appraisalsPending).toBe(1);
@@ -447,7 +447,7 @@ describe("getDashboardStats / getReportsSummary — live cash disbursed vs booke
   it("getReportsSummary maps both disbursed totals to differently-named fields", async () => {
     const fetchMock = mockJson(summaryBody);
     const s = await getReportsSummary();
-    expect(lastCall(fetchMock).url).toBe("http://localhost:8000/api/reports/summary");
+    expect(lastCall(fetchMock).url).toBe("/api/reports/summary");
     expect(s.totalDisbursedEtb).toBe(600000);
     expect(s.totalDisbursedBookedEtb).toBe(5400000);
     expect(s.totalDisbursedEtb).not.toBe(s.totalDisbursedBookedEtb);
@@ -490,7 +490,7 @@ describe("addLoanNote / addApplicationNote — a 404 rejects with the server det
       addLoanNote("LN-9999", "Called the borrower", "Ring again tomorrow", "Officer"),
     ).rejects.toMatchObject({ status: 404, message: "Loan not found" });
     const { url, init } = lastCall(fetchMock);
-    expect(url).toBe("http://localhost:8000/api/loans/LN-9999/notes");
+    expect(url).toBe("/api/loans/LN-9999/notes");
     expect(init.method).toBe("POST");
     expect(JSON.parse(String(init.body))).toEqual({
       text: "Called the borrower",
@@ -505,7 +505,7 @@ describe("addLoanNote / addApplicationNote — a 404 rejects with the server det
       addApplicationNote("ZT-9999", "Asked for the ESIA", "Chase the ESIA", "Officer"),
     ).rejects.toMatchObject({ status: 404, message: "Application not found" });
     const { url, init } = lastCall(fetchMock);
-    expect(url).toBe("http://localhost:8000/api/applications/ZT-9999/notes");
+    expect(url).toBe("/api/applications/ZT-9999/notes");
     expect(init.method).toBe("POST");
     expect(JSON.parse(String(init.body))).toEqual({
       text: "Asked for the ESIA",
@@ -537,7 +537,7 @@ describe("notifications — live mapping, read and read-all (Cycle 25)", () => {
   it("getNotifications maps snake_case and keeps href and read state", async () => {
     const fetchMock = mockJson(seedBody);
     const list = await getNotifications();
-    expect(lastCall(fetchMock).url).toBe("http://localhost:8000/api/notifications");
+    expect(lastCall(fetchMock).url).toBe("/api/notifications");
     expect(list).toHaveLength(4);
     expect(list[0]).toEqual({
       id: "NT-01", title: "Decision ready: Abebe Tesfaye",
@@ -564,7 +564,7 @@ describe("notifications — live mapping, read and read-all (Cycle 25)", () => {
     });
     const n = await markNotificationRead("NT-05");
     const { url, init } = lastCall(fetchMock);
-    expect(url).toBe("http://localhost:8000/api/notifications/NT-05/read");
+    expect(url).toBe("/api/notifications/NT-05/read");
     expect(init.method).toBe("POST");
     expect(n).toEqual({
       id: "NT-05", title: "Application approved: Cycle 25 Tester",
@@ -587,7 +587,7 @@ describe("notifications — live mapping, read and read-all (Cycle 25)", () => {
     });
     const list = await markAllNotificationsRead();
     const { url, init } = lastCall(fetchMock);
-    expect(url).toBe("http://localhost:8000/api/notifications/read-all");
+    expect(url).toBe("/api/notifications/read-all");
     expect(init.method).toBe("POST");
     expect(list).toHaveLength(4);
     expect(countUnread(list)).toBe(0);

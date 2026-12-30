@@ -182,3 +182,14 @@ describe("loadDemoCache / saveDemoCache", () => {
     expect(storage.entries[DEMO_CACHE_KEY_V1]).toBeUndefined();
   });
 });
+
+it("removes officer analysis from existing and new shared browser caches", () => {
+  const sample = app();
+  sample.documents = [{id:"id",label:"ID",required:true,complete:false,stage:"pending_review",aiReason:"Officer only"}];
+  const data = {applications:[sample], appraisals:[], loans:[]};
+  const storage = fakeStorage({[DEMO_CACHE_KEY]: JSON.stringify(data)});
+  expect(loadDemoCache(storage)?.applications[0].documents[0].stage).toBe("submitted");
+  expect(storage.entries[DEMO_CACHE_KEY]).not.toContain("Officer only");
+  saveDemoCache(storage, data);
+  expect(storage.entries[DEMO_CACHE_KEY]).not.toContain("Officer only");
+});

@@ -50,6 +50,8 @@ export function authHeaders(): Record<string, string> {
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
+const unavailable = "Sign-in service unavailable. For local setup, start both servers with npm run local and retry.";
+
 async function authRequest<T>(path: string, init?: RequestInit): Promise<T> {
   let res: Response;
   try {
@@ -62,9 +64,10 @@ async function authRequest<T>(path: string, init?: RequestInit): Promise<T> {
       },
     });
   } catch {
-    throw new ApiError(0, `Cannot reach the Zulu Fund server at ${API_BASE_URL}`);
+    throw new ApiError(0, unavailable);
   }
-  const data = await res.json().catch(() => ({}));
+  if (res.status >= 500) throw new ApiError(res.status, unavailable);
+  const data = await res.json().catch(() => { throw new ApiError(res.status, unavailable); });
   if (!res.ok) {
     const detail = (data as { detail?: string }).detail ?? (data as { error?: string }).error;
     throw new ApiError(res.status, detail ?? `Request failed: ${res.status}`);

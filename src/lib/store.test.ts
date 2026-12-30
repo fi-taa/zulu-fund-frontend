@@ -9,7 +9,7 @@
 // not decided. fetch is stubbed per test: an HTTP error response vs
 // a network failure (fetch rejects).
 //
-// Cycle 16: toggleDocument / markPayment return void, so their only
+// Cycle 16: markPayment return void, so their only
 // observable effect is the React state updates they perform — and a
 // renderToString snapshot goes stale the moment an update lands.
 // They are observed here through a partial mock of "react" that
@@ -143,11 +143,11 @@ describe("makeDecision — unreachable-only local fallback", () => {
     expect(r.error).toBe("Application already decided");
   });
 
-  it("a network failure still records the decision locally", async () => {
+  it("a network failure cannot record a decision", async () => {
     mockUnreachable();
     const store = captureStore();
     const r = await store.makeDecision("ZT-1001", "Approved", "All checks pass.");
-    expect(r).toEqual({ ok: true });
+    expect(r.ok).toBe(false);
   });
 });
 
@@ -168,13 +168,12 @@ describe("addApplication / updateApplication — unreachable-only local fallback
     expect(r.application).toBeUndefined();
   });
 
-  it("a network failure still creates the application locally", async () => {
+  it("a network failure cannot create an offline document queue", async () => {
     mockUnreachable();
     const store = captureStore();
     const r = await store.addApplication(input);
-    expect(r.ok).toBe(true);
-    expect(r.application?.applicantName).toBe("Test Borrower");
-    expect(r.application?.id).toMatch(/^ZT-/);
+    expect(r.ok).toBe(false);
+    expect(r.application).toBeUndefined();
   });
 
   it("a 409 response on update returns the error instead of patching locally", async () => {
@@ -186,40 +185,15 @@ describe("addApplication / updateApplication — unreachable-only local fallback
   });
 });
 
-describe("toggleDocument — unreachable-only local fallback (Cycle 16)", () => {
-  // ZT-1001 has all 5 documents complete in the seed; toggling "id"
-  // flips it to incomplete. toggleDocument returns void, so the
-  // assertions read the state updates it performed (see the header
-  // comment for how those are observed in this env).
-
-  it("a 422 response flips NO local document and sets the action-error banner", async () => {
-    mockHttpError(422, "Document is locked");
+describe("Document review", () => {
+  it.each(["offline", "locked"])("never completes a document when %s", async (mode) => {
+    if (mode === "offline") mockUnreachable();
+    else mockHttpError(409, "Document is locked");
     const store = captureStore();
     resetSetterCalls();
-    await store.toggleDocument("ZT-1001", "id");
-    // No local flip: setApplications was never called.
+    await expect(store.changeDocument("ZT-1001", DEMO_APPLICATIONS[0].documents[0],
+      { decision: "approve", note: "" })).rejects.toThrow();
     expect(setterCallsFor(DEMO_APPLICATIONS)).toHaveLength(0);
-    // The red banner shows the rejection, with the server's detail.
-    const banner = bannerCalls("Could not update the document:");
-    expect(banner).toHaveLength(1);
-    expect(banner[0].arg).toBe("Could not update the document: Document is locked");
-  });
-
-  it("a network failure still flips the document locally and sets no banner", async () => {
-    mockUnreachable();
-    const store = captureStore();
-    resetSetterCalls();
-    await store.toggleDocument("ZT-1001", "id");
-    const appCalls = setterCallsFor(DEMO_APPLICATIONS);
-    expect(appCalls).toHaveLength(1);
-    // Apply the real updater the store passed to the real seed data:
-    // "id" flips complete -> incomplete, the other 4 stay complete.
-    const updater = appCalls[0].arg as (prev: typeof DEMO_APPLICATIONS) => typeof DEMO_APPLICATIONS;
-    const next = updater(DEMO_APPLICATIONS);
-    const docs = next.find((a) => a.id === "ZT-1001")!.documents;
-    expect(docs.find((d) => d.id === "id")!.complete).toBe(false);
-    expect(docs.filter((d) => d.complete)).toHaveLength(4);
-    expect(bannerCalls("Could not update the document:")).toHaveLength(0);
   });
 });
 
@@ -417,23 +391,12 @@ describe("markNotificationRead / markAllNotificationsRead — unreachable-only l
     expect(applyNotificationCalls()).toEqual(DEMO_NOTIFICATIONS);
   });
 
-  it("a decision recorded in demo mode creates a local notification in the server's shape", async () => {
-    // No server to notify when the backend is unreachable — the
-    // decision still has to show up on the notifications page.
-    // ZT-1001 is Abebe Tesfaye; the seed list ends at NT-04.
+  it("a failed decision cannot create a local approval notification", async () => {
     mockUnreachable();
     const store = captureStore();
     resetSetterCalls();
     const r = await store.makeDecision("ZT-1001", "Approved", "All checks pass.");
-    expect(r).toEqual({ ok: true });
-    const next = applyNotificationCalls();
-    expect(next).toHaveLength(5);
-    const created = next.find((n) => n.id === "NT-05")!;
-    expect(created.title).toBe("Application approved: Abebe Tesfaye");
-    expect(created.body).toContain("ZT-1001");
-    expect(created.body).toContain("All checks pass.");
-    expect(created.href).toBe("/applications/ZT-1001");
-    expect(created.read).toBe(false);
-    expect(created.createdAt).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(r.ok).toBe(false);
+    expect(applyNotificationCalls()).toHaveLength(4);
   });
 });

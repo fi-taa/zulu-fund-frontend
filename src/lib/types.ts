@@ -21,6 +21,13 @@ export interface Decision {
 }
 
 export interface DocumentItem {
+  stage?: "submitted" | "replacement_required" | "missing" | "ai_failed" | "pending_review" | "approved" | "rejected";
+  revision?: string;
+  mediaType?: string;
+  aiReason?: string;
+  reviewedBy?: string;
+  reviewedAt?: string;
+  reviewNote?: string;
   id: string;
   label: string;
   required: boolean;
@@ -36,6 +43,7 @@ export interface FollowUpNote {
 }
 
 export interface Application {
+  documentOwner?: string;
   id: string;
   applicantName: string;
   phone: string;
