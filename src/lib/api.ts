@@ -93,6 +93,8 @@ function mapDocument(d: AnyObj): DocumentItem {
     revision: d.revision as string | undefined,
     mediaType: d.media_type as string | undefined,
     aiReason: d.ai_reason as string | undefined,
+    validationMode: d.validation_mode as DocumentItem["validationMode"],
+    validationNotice: d.validation_notice as string | undefined,
     reviewedBy: d.reviewed_by as string | undefined,
     reviewedAt: d.reviewed_at as string | undefined,
     reviewNote: d.review_note as string | undefined,

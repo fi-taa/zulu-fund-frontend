@@ -25,6 +25,8 @@ export interface DocumentItem {
   revision?: string;
   mediaType?: string;
   aiReason?: string;
+  validationMode?: "synthetic_demo" | "openai";
+  validationNotice?: string;
   reviewedBy?: string;
   reviewedAt?: string;
   reviewNote?: string;

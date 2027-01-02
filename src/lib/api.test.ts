@@ -217,6 +217,24 @@ describe("getApplication — decision warnings (Cycle 10)", () => {
   });
 });
 
+describe("getApplication — document validation notice", () => {
+  it("maps the synthetic demo mode and notice from the API", async () => {
+    mockJson({ application: {
+      ...lowAppraisalApplication(),
+      documents: [{
+        id: "id", label: "Identification", required: true, complete: false,
+        stage: "submitted", validation_mode: "synthetic_demo",
+        validation_notice: "DEMO: Synthetic result only; this is not a real AI check.",
+      }],
+    } });
+    const app = await getApplication("ZT-1008");
+    expect(app.documents[0].validationMode).toBe("synthetic_demo");
+    expect(app.documents[0].validationNotice).toBe(
+      "DEMO: Synthetic result only; this is not a real AI check.",
+    );
+  });
+});
+
 describe("mergeNotesAndFollowUps — one combined list, newest first", () => {
   const note = {
     id: "n-2004-1",
