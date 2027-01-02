@@ -812,9 +812,14 @@ what DBE gets, what data/access is needed, and an institutional model
    collateral cover to review at the next visit — and a
    follow-up note with a named next action on every at-risk loan.
 
-Try it with **Abebe Tesfaye (ZT-1001)**: documents complete, appraisal Done,
-ready to decide. Or follow the Red loan **Hanna Girma (LN-2004)** — two
-missed payments and a reported income drop — and see why the watchlist matters.
+Try it with **Abebe Tesfaye (ZT-1001)**: the appraisal is Done, and a fresh
+database requires the five documents to be uploaded and approved before the
+application is ready to decide. Or follow the Red loan **Hanna Girma
+(LN-2004)** — two missed payments and a reported income drop — and see why
+the watchlist matters.
+
+For the synthetic document-review walkthrough and QA expected results, see
+the [document-verification DBE demo checklist](docs/document-verification-demo.md).
 
 ### Pages — 39 routes
 

@@ -56,7 +56,8 @@ function Attachment({ app, doc, busy, run }: {
             <h3 className="text-base font-semibold text-zf-ink">{doc.label}{!doc.required && " (optional)"}</h3>
             <Badge tone={doc.complete ? "ok" : pending ? "info" : failed ? "warn" : "neutral"}>{documentStatus(doc, officer)}</Badge>
           </div>
-          {officer && doc.aiReason && <p className="break-words text-zf-muted">
+          {doc.validationNotice && <p role="status" className="break-words text-zf-warn-ink">{doc.validationNotice}</p>}
+          {officer && doc.aiReason && doc.validationMode !== "synthetic_demo" && <p className="break-words text-zf-muted">
             <strong className={doc.stage === "ai_failed" ? "text-zf-danger-ink" : "text-zf-ok-ink"}>AI {doc.stage === "ai_failed" ? "failed" : "passed"} · </strong>{doc.aiReason}</p>}
           {!officer && failed && !doc.reviewNote && <p className="text-zf-muted">Upload a clear, complete copy that covers the requested period.</p>}
           {doc.reviewNote && <p className="flex gap-2 rounded-zf bg-zf-raised px-3 py-2 text-zf-ink"><MessageSquareText size={16} className="mt-0.5 shrink-0 text-zf-muted"/><span className="break-words min-w-0">{doc.reviewNote}</span></p>}
